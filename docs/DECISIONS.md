@@ -18,6 +18,8 @@ How to use this file:
 - **"Product" in the UI, `ingredient` in code.** Ready-made food and household items are products, not ingredients. Prisma, API routes, `apis/`, `hooks/`, screens and components keep `ingredient` names. [2026-12-06]
 - **Units live on the line, not the product:** `RecipeIngredient`, pantry and list entries carry the unit; `Ingredient` has none. [2026-10]
 - **Shared kitchen = household,** not multi-pantry: everything belongs to a household; join by invite code, no email invites. [2026-12-06]
+- **One household per user, no roles.** Any member can invite; nobody can remove anyone and there is no "leave" yet (manual SQL for the rare case). Rows are scoped by `householdId`; `createdById` (DB column `userId`) records who made a row and never filters. [2026-12-15]
+- **Join only while your kitchen is empty,** so nothing is ever merged or dropped. Invite codes are 8 characters without look-alikes, single use, valid 48 h; joining is limited per user (1 try per 12 s, 20 a day). The demo user can't invite or join. Currency and theme stay per device. [2026-12-15]
 
 ## Products tab
 

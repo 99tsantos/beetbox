@@ -6,7 +6,7 @@ This repo is a lightweight full-stack app:
 
 - Frontend: Expo React Native app (Expo Router) at the repo root.
 - Backend: Fastify API in backend/ with Prisma ORM and PostgreSQL.
-- Auth: Supabase Auth; the API verifies the access token and scopes every query by `userId`.
+- Auth: Supabase Auth; the API verifies the access token, resolves the user's household and scopes every query by `householdId`.
 - Data model: defined in backend/prisma/schema.prisma.
 - Local workflow: run the Expo app and backend together using the root scripts, or start them separately.
 
@@ -65,7 +65,8 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 - Prisma is the source of truth for database entities and relationships.
 - The `Ingredient` model is called a **Product** in the UI (tab, route `/products`, copy). Prisma, API routes, `apis/`, `hooks/`, screens and components keep `ingredient` names.
 - Models in schema.prisma: Ingredient (the hub), IngredientPrice (append-only price observations), Supermarket, Category, PantryEntry, ShoppingList, ShoppingListEntry, Recipe, RecipeStep, RecipeIngredient, CookLog, Expense.
-- Every query is scoped by `request.userId`, and any id the client sends (ingredient, supermarket, category, list) is checked for ownership before it is written.
+- Every query is scoped by `request.householdId` (the household of the signed-in user), and any id the client sends (ingredient, supermarket, category, list) is checked for ownership with the helpers in backend/src/lib/ownership.ts before it is written. `createdById` (DB column `userId`) only records who made a row; never filter by it.
+- `IngredientPrice`, `CookLog`, `RecipeStep`, `RecipeIngredient` and `ShoppingListEntry` have no `householdId`; query them through their parent (`where: { id, shoppingList: { householdId } }`).
 - Money is integer minor units with a per-row currency; units come from `UNIT_LIST`. "Current price" is defined once in backend/src/lib/prices.ts.
 - Route names and response shapes should stay consistent with the schema and existing server patterns.
 - If you change the schema, use Prisma migrations:

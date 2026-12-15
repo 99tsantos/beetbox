@@ -26,7 +26,8 @@ The app uses Expo Router; its routes are in `app/`, and the Expo config is in
 ## Auth
 
 The app uses Supabase Auth (email/password today). The API verifies the
-Supabase access token on every request and scopes all data to its `userId`.
+Supabase access token on every request and scopes all data to the user's
+household (one per user; a partner joins with an invite code from Settings).
 
 In the Supabase dashboard, disable **Confirm email** (Authentication →
 Sign In / Providers → Email). Sign-up expects a session to start immediately;
