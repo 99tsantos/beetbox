@@ -157,7 +157,7 @@ export const fontFamily = {
 } as const;
 
 /**
- * Eight text styles on seven sizes.
+ * Nine text styles on seven sizes.
  * Nothing is smaller than 13px.
  */
 export const text = {
@@ -192,6 +192,13 @@ export const text = {
   caption: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
   /** Button labels. */
   button: { fontFamily: fontFamily.bold, fontSize: 15, lineHeight: 20 },
+  /** A code read off one phone and typed into another (household invite). */
+  inviteCode: {
+    fontFamily: fontFamily.bold,
+    fontSize: 34,
+    lineHeight: 36,
+    letterSpacing: 4,
+  },
 } as const satisfies Record<string, TextStyle>;
 
 /** Spacing steps. Screen gutter is `lg`; gaps between rows and chips are `sm`. */

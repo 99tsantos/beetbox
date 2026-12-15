@@ -26,9 +26,11 @@ type SettingsScreenProps = {
   /** Null while loading or when the list could not be fetched. */
   categoryCount: number | null;
   supermarketCount: number | null;
+  memberCount: number | null;
   userEmail: string | null;
   onManageCategories?: () => void;
   onManageSupermarkets?: () => void;
+  onManageHousehold?: () => void;
   onSignOut?: () => void | Promise<void>;
   t: TranslationDictionary;
 };
@@ -40,9 +42,11 @@ export default function SettingsScreen({
   onCurrencyChange,
   categoryCount,
   supermarketCount,
+  memberCount,
   userEmail,
   onManageCategories,
   onManageSupermarkets,
+  onManageHousehold,
   onSignOut,
   t,
 }: SettingsScreenProps) {
@@ -218,6 +222,18 @@ export default function SettingsScreen({
                 onPress={onManageSupermarkets}
               />
             ) : null}
+          </View>
+        ) : null}
+
+        {onManageHousehold ? (
+          <View style={styles.card}>
+            <Text style={styles.label}>{t.settings.household.title}</Text>
+            <SettingsRow
+              icon="account-group-outline"
+              label={t.settings.household.members}
+              value={memberCount}
+              onPress={onManageHousehold}
+            />
           </View>
         ) : null}
 
