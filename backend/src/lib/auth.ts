@@ -80,7 +80,13 @@ const tokenErrorCodes = new Set([
   "ERR_JOSE_NOT_SUPPORTED",
 ]);
 
-export async function verifyAccessToken(token: string): Promise<string> {
+export type VerifiedUser = {
+  userId: string;
+  /** Only used as a label in the household members list. */
+  email: string | null;
+};
+
+export async function verifyAccessToken(token: string): Promise<VerifiedUser> {
   const { issuer, jwtSecret, algorithms } = getConfig();
   let payload: Awaited<ReturnType<typeof jwtVerify>>["payload"];
   try {
@@ -117,11 +123,14 @@ export async function verifyAccessToken(token: string): Promise<string> {
     throw new Error("Access token is missing a subject");
   }
 
-  return userId;
+  const email = typeof payload.email === "string" ? payload.email : null;
+
+  return { userId, email };
 }
 
 declare module "fastify" {
   interface FastifyRequest {
     userId: string;
+    householdId: string;
   }
 }
