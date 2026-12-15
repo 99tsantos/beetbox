@@ -14,6 +14,7 @@ import {
 import { resolveHouseholdId } from "./lib/household.js";
 import { categoriesRoutes } from "./routes/categories.js";
 import { expenseRoutes } from "./routes/expenses.js";
+import { householdRoutes } from "./routes/household.js";
 import { importRecipesRoutes } from "./routes/importRecipes.js";
 import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
@@ -217,6 +218,7 @@ await server.register(importRecipesRoutes);
 await server.register(categoriesRoutes);
 await server.register(supermarketsRoutes);
 await server.register(expenseRoutes);
+await server.register(householdRoutes);
 
 const port = Number(process.env.PORT ?? 4000);
 
