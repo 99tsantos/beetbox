@@ -31,8 +31,8 @@ export async function categoriesRoutes(server: FastifyInstance) {
     const { type } = categoryQuerySchema.parse(request.query);
     return prisma.category.findMany({
       where: type
-        ? { userId: request.userId, type }
-        : { userId: request.userId },
+        ? { householdId: request.householdId, type }
+        : { householdId: request.householdId },
       orderBy: { name: "asc" },
     });
   });
@@ -44,7 +44,7 @@ export async function categoriesRoutes(server: FastifyInstance) {
     const nameKey = normalizeName(trimmedName);
 
     const existing = await prisma.category.findFirst({
-      where: { userId: request.userId, type, nameKey },
+      where: { householdId: request.householdId, type, nameKey },
     });
     if (existing) {
       return reply.code(409).send({ error: "category already exists" });
@@ -52,7 +52,8 @@ export async function categoriesRoutes(server: FastifyInstance) {
 
     return await prisma.category.create({
       data: {
-        userId: request.userId,
+        householdId: request.householdId,
+        createdById: request.userId,
         name: trimmedName,
         nameKey,
         type,
@@ -65,7 +66,7 @@ export async function categoriesRoutes(server: FastifyInstance) {
     const { name, isNonFood } = updateCategorySchema.parse(request.body ?? {});
 
     const existing = await prisma.category.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
     });
     if (!existing) {
       return reply.code(404).send({ error: "Category not found" });
@@ -84,7 +85,7 @@ export async function categoriesRoutes(server: FastifyInstance) {
 
       const duplicate = await prisma.category.findFirst({
         where: {
-          userId: request.userId,
+          householdId: request.householdId,
           type: existing.type,
           nameKey,
         },
@@ -96,7 +97,7 @@ export async function categoriesRoutes(server: FastifyInstance) {
     }
 
     return prisma.category.update({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
       data: {
         ...nameData,
         ...(isNonFood !== undefined ? { isNonFood } : {}),
@@ -107,7 +108,9 @@ export async function categoriesRoutes(server: FastifyInstance) {
   server.delete("/categories/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    await prisma.category.delete({ where: { id, userId: request.userId } });
+    await prisma.category.delete({
+      where: { id, householdId: request.householdId },
+    });
     return reply.code(204).send();
   });
 }

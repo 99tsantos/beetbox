@@ -559,16 +559,21 @@ async function seed(userId: string) {
   const nameKey = (name: string) => normalizeName(name);
 
   const { prisma } = await import("../src/lib/prisma.js");
+  const { resolveHouseholdId } = await import("../src/lib/household.js");
+  // Seeds into the user's household (a household of one if they have none).
+  const householdId = await resolveHouseholdId(userId, null);
 
   try {
     await prisma.$transaction(
       async (tx) => {
         const seedIds = { startsWith: prefix };
 
-        await tx.expense.deleteMany({ where: { userId, id: seedIds } });
+        await tx.expense.deleteMany({ where: { householdId, id: seedIds } });
         await tx.cookLog.deleteMany({ where: { id: seedIds } });
         await tx.ingredientPrice.deleteMany({ where: { id: seedIds } });
-        await tx.pantryEntry.deleteMany({ where: { userId, id: seedIds } });
+        await tx.pantryEntry.deleteMany({
+          where: { householdId, id: seedIds },
+        });
         await tx.shoppingListEntry.deleteMany({ where: { id: seedIds } });
         // Recipe children go by parent, not id prefix: saving a seeded recipe
         // in the app recreates its steps/ingredients with random ids, which a
@@ -577,10 +582,10 @@ async function seed(userId: string) {
           id("recipe", recipe.key),
         );
         await tx.recipeIngredient.deleteMany({
-          where: { recipeId: { in: seededRecipeIds }, recipe: { userId } },
+          where: { recipeId: { in: seededRecipeIds }, recipe: { householdId } },
         });
         await tx.recipeStep.deleteMany({
-          where: { recipeId: { in: seededRecipeIds }, recipe: { userId } },
+          where: { recipeId: { in: seededRecipeIds }, recipe: { householdId } },
         });
 
         const categoryIds = new Map<string, string>();
@@ -595,7 +600,11 @@ async function seed(userId: string) {
           const keyValue = nameKey(name);
           const existing = await tx.category.findUnique({
             where: {
-              userId_type_nameKey: { userId, type, nameKey: keyValue },
+              householdId_type_nameKey: {
+                householdId,
+                type,
+                nameKey: keyValue,
+              },
             },
           });
           const category =
@@ -603,7 +612,8 @@ async function seed(userId: string) {
             (await tx.category.create({
               data: {
                 id: id("category", key),
-                userId,
+                householdId,
+                createdById: userId,
                 type,
                 name,
                 nameKey: keyValue,
@@ -629,14 +639,15 @@ async function seed(userId: string) {
         for (const name of markets) {
           const keyValue = nameKey(name);
           const existing = await tx.supermarket.findUnique({
-            where: { userId_nameKey: { userId, nameKey: keyValue } },
+            where: { householdId_nameKey: { householdId, nameKey: keyValue } },
           });
           const market =
             existing ??
             (await tx.supermarket.create({
               data: {
                 id: id("supermarket", name),
-                userId,
+                householdId,
+                createdById: userId,
                 name,
                 nameKey: keyValue,
               },
@@ -648,7 +659,7 @@ async function seed(userId: string) {
           nameKey(item.name),
         );
         const existingIngredients = await tx.ingredient.findMany({
-          where: { userId, nameKey: { in: ingredientNameKeys } },
+          where: { householdId, nameKey: { in: ingredientNameKeys } },
         });
         const ingredientIds = new Map(
           existingIngredients.map((item) => [item.nameKey, item.id]),
@@ -661,7 +672,8 @@ async function seed(userId: string) {
           await tx.ingredient.createMany({
             data: missingIngredients.map((item) => ({
               id: id("ingredient", item.name),
-              userId,
+              householdId,
+              createdById: userId,
               name: item.name,
               nameKey: nameKey(item.name),
               categoryId:
@@ -674,7 +686,7 @@ async function seed(userId: string) {
         }
 
         const allIngredients = await tx.ingredient.findMany({
-          where: { userId, nameKey: { in: ingredientNameKeys } },
+          where: { householdId, nameKey: { in: ingredientNameKeys } },
         });
         for (const ingredient of allIngredients) {
           ingredientIds.set(ingredient.nameKey, ingredient.id);
@@ -707,7 +719,8 @@ async function seed(userId: string) {
             where: { id: recipeIdFor(recipe.key) },
             create: {
               id: recipeIdFor(recipe.key),
-              userId,
+              householdId,
+              createdById: userId,
               title: recipe.title,
               description: recipe.description,
               sourceUrl: recipe.sourceUrl,
@@ -762,7 +775,8 @@ async function seed(userId: string) {
         await tx.pantryEntry.createMany({
           data: pantryFixtures.map((entry) => ({
             id: id("pantry", entry.ingredient),
-            userId,
+            householdId,
+            createdById: userId,
             ingredientId: lookupIngredient(entry.ingredient),
             quantity: entry.quantity,
             unit: entry.unit,
@@ -772,11 +786,11 @@ async function seed(userId: string) {
         });
 
         let currentList = await tx.shoppingList.findFirst({
-          where: { userId, currentMarker: true },
+          where: { householdId, currentMarker: true },
         });
         if (!currentList) {
           const oldestList = await tx.shoppingList.findFirst({
-            where: { userId, completedAt: null },
+            where: { householdId, completedAt: null },
             orderBy: [{ createdAt: "asc" }, { id: "asc" }],
             select: { id: true },
           });
@@ -784,13 +798,13 @@ async function seed(userId: string) {
             await tx.shoppingList.updateMany({
               where: {
                 id: oldestList.id,
-                userId,
+                householdId,
                 currentMarker: null,
               },
               data: { currentMarker: true },
             });
             currentList = await tx.shoppingList.findFirst({
-              where: { userId, currentMarker: true },
+              where: { householdId, currentMarker: true },
             });
           }
         }
@@ -798,7 +812,8 @@ async function seed(userId: string) {
           currentList = await tx.shoppingList.create({
             data: {
               id: id("shopping_list", "lista-de-compras-de-teste"),
-              userId,
+              householdId,
+              createdById: userId,
               name: "Compras da semana (teste)",
               currentMarker: true,
               supermarketId: lookupMarket("Pingo Doce"),
@@ -867,7 +882,8 @@ async function seed(userId: string) {
         await tx.expense.createMany({
           data: expenseFixtures.map((entry) => ({
             id: id("expense", `${entry.daysAgo}_${entry.market}`),
-            userId,
+            householdId,
+            createdById: userId,
             amountMinor: entry.amountMinor,
             currency: "EUR",
             spentAt: daysAgo(now, entry.daysAgo),

@@ -98,12 +98,13 @@ type BoughtEntry = {
 //   else create a new row.
 const mergeBoughtIntoPantry = async (
   tx: Prisma.TransactionClient,
-  userId: string,
+  householdId: string,
+  createdById: string,
   entries: BoughtEntry[],
 ) => {
   const pantry = await tx.pantryEntry.findMany({
     where: {
-      userId,
+      householdId,
       ingredientId: { in: [...new Set(entries.map((e) => e.ingredientId))] },
     },
     orderBy: { addedAt: "desc" },
@@ -115,7 +116,8 @@ const mergeBoughtIntoPantry = async (
         pantry.unshift(
           await tx.pantryEntry.create({
             data: {
-              userId,
+              householdId,
+              createdById,
               ingredientId: entry.ingredientId,
               quantity: null,
               unit: null,
@@ -151,7 +153,8 @@ const mergeBoughtIntoPantry = async (
       pantry.unshift(
         await tx.pantryEntry.create({
           data: {
-            userId,
+            householdId,
+            createdById,
             ingredientId: entry.ingredientId,
             quantity: entry.quantity,
             unit: entry.unit,
@@ -322,7 +325,7 @@ const buildEstimate = async (shoppingList: ShoppingListEstimateSource) => {
 export async function shoppingListRoutes(server: FastifyInstance) {
   server.get("/shopping-lists", async (request) =>
     prisma.shoppingList.findMany({
-      where: { userId: request.userId },
+      where: { householdId: request.householdId },
       include: LIST_INCLUDE,
       orderBy: { createdAt: "desc" },
       take: 50,
@@ -339,7 +342,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
         : "Shopping List";
 
     const current = await prisma.shoppingList.findFirst({
-      where: { userId: request.userId, currentMarker: true },
+      where: { householdId: request.householdId, currentMarker: true },
       include: LIST_INCLUDE,
     });
     if (current && !current.completedAt) return current;
@@ -350,7 +353,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       await prisma.shoppingList.updateMany({
         where: {
           id: current.id,
-          userId: request.userId,
+          householdId: request.householdId,
           completedAt: { not: null },
         },
         data: { currentMarker: null },
@@ -361,21 +364,21 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     // deleted, and claim it atomically so concurrent requests converge.
     // Completed lists are trip records, never candidates for "current".
     const oldest = await prisma.shoppingList.findFirst({
-      where: { userId: request.userId, completedAt: null },
+      where: { householdId: request.householdId, completedAt: null },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     if (oldest) {
       await prisma.shoppingList.updateMany({
         where: {
           id: oldest.id,
-          userId: request.userId,
+          householdId: request.householdId,
           currentMarker: null,
         },
         data: { currentMarker: true },
       });
 
       const claimed = await prisma.shoppingList.findFirst({
-        where: { userId: request.userId, currentMarker: true },
+        where: { householdId: request.householdId, currentMarker: true },
         include: LIST_INCLUDE,
       });
       if (claimed) return claimed;
@@ -384,7 +387,8 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     try {
       return await prisma.shoppingList.create({
         data: {
-          userId: request.userId,
+          householdId: request.householdId,
+          createdById: request.userId,
           name,
           currentMarker: true,
         },
@@ -395,7 +399,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       // winner instead of turning the losing request into a 409.
       if (error instanceof Error && "code" in error && error.code === "P2002") {
         const winner = await prisma.shoppingList.findFirst({
-          where: { userId: request.userId, currentMarker: true },
+          where: { householdId: request.householdId, currentMarker: true },
           include: LIST_INCLUDE,
         });
         if (winner) return winner;
@@ -408,7 +412,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const shoppingList = await findOwnedShoppingList(
-      request.userId,
+      request.householdId,
       id,
       LIST_INCLUDE,
     );
@@ -425,7 +429,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   server.get("/shopping-lists/:id/estimate", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const shoppingList = await findOwnedShoppingList(request.userId, id, {
+    const shoppingList = await findOwnedShoppingList(request.householdId, id, {
       entries: {
         include: { ingredient: { select: { name: true } } },
         orderBy: { createdAt: "asc" },
@@ -450,7 +454,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       request.body ?? {},
     );
 
-    const shoppingList = await findOwnedShoppingList(request.userId, id, {
+    const shoppingList = await findOwnedShoppingList(request.householdId, id, {
       entries: {
         include: { ingredient: { select: { name: true } } },
       },
@@ -477,9 +481,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     const completed = await prisma.$transaction(async (tx) => {
       // Claim completion only while the row is still incomplete. PostgreSQL
       // rechecks this predicate after waiting on another concurrent updater.
-      // Clearing the marker frees the per-user current slot for the new list.
+      // Clearing the marker frees the household's current slot for the new list.
       const claim = await tx.shoppingList.updateMany({
-        where: { id, userId: request.userId, completedAt: null },
+        where: { id, householdId: request.householdId, completedAt: null },
         data: {
           completedAt,
           estimatedTotalMinor: estimate.totalMinor,
@@ -490,13 +494,19 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       if (claim.count === 0) return null;
 
       if (mergeIntoPantry) {
-        await mergeBoughtIntoPantry(tx, request.userId, boughtEntries);
+        await mergeBoughtIntoPantry(
+          tx,
+          request.householdId,
+          request.userId,
+          boughtEntries,
+        );
       }
 
       if (shoppingList.currentMarker) {
         const nextList = await tx.shoppingList.create({
           data: {
-            userId: request.userId,
+            householdId: request.householdId,
+            createdById: request.userId,
             name: shoppingList.name,
             supermarketId: shoppingList.supermarketId,
             currentMarker: true,
@@ -515,7 +525,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       }
 
       const completed = await tx.shoppingList.findFirst({
-        where: { id, userId: request.userId },
+        where: { id, householdId: request.householdId },
         include: LIST_INCLUDE,
       });
       if (!completed) return null;
@@ -525,7 +535,8 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       if (estimate.currency && estimate.totalMinor != null) {
         await tx.expense.create({
           data: {
-            userId: request.userId,
+            householdId: request.householdId,
+            createdById: request.userId,
             amountMinor: estimate.totalMinor,
             currency: estimate.currency,
             spentAt: completedAt,
@@ -549,7 +560,11 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     const { name } = createShoppingListSchema.parse(request.body ?? {});
 
     return prisma.shoppingList.create({
-      data: { userId: request.userId, name: name.trim() },
+      data: {
+        householdId: request.householdId,
+        createdById: request.userId,
+        name: name.trim(),
+      },
       include: LIST_INCLUDE,
     });
   });
@@ -560,7 +575,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       request.body ?? {},
     );
 
-    const shoppingList = await findOwnedShoppingList(request.userId, id);
+    const shoppingList = await findOwnedShoppingList(request.householdId, id);
     if (!shoppingList) {
       return reply.code(404).send({ error: "Shopping list not found" });
     }
@@ -578,13 +593,13 @@ export async function shoppingListRoutes(server: FastifyInstance) {
           ? null
           : supermarketId.trim();
     if (nextSupermarketId) {
-      if (!(await ownsSupermarket(request.userId, nextSupermarketId))) {
+      if (!(await ownsSupermarket(request.householdId, nextSupermarketId))) {
         return reply.code(400).send({ error: "Invalid supermarket" });
       }
     }
 
     return prisma.shoppingList.update({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
       data: {
         ...(name !== undefined ? { name: name.trim() } : {}),
         ...(supermarketId !== undefined
@@ -598,7 +613,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   server.delete("/shopping-lists/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    await prisma.shoppingList.delete({ where: { id, userId: request.userId } });
+    await prisma.shoppingList.delete({
+      where: { id, householdId: request.householdId },
+    });
     return reply.code(204).send();
   });
 
@@ -607,7 +624,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       createShoppingListEntrySchema.parse(request.body ?? {});
 
     const shoppingList = await findOwnedShoppingList(
-      request.userId,
+      request.householdId,
       shoppingListId,
     );
     if (!shoppingList) {
@@ -619,7 +636,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       return reply.code(409).send({ error: "Shopping list already completed" });
     }
 
-    if (!(await ownsIngredient(request.userId, ingredientId))) {
+    if (!(await ownsIngredient(request.householdId, ingredientId))) {
       return reply.code(400).send({ error: "invalid ingredient" });
     }
 
@@ -642,7 +659,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       updateShoppingListEntrySchema.parse(request.body ?? {});
 
     const existingEntry = await prisma.shoppingListEntry.findFirst({
-      where: { id, shoppingList: { userId: request.userId } },
+      where: { id, shoppingList: { householdId: request.householdId } },
       include: { shoppingList: { select: { completedAt: true } } },
     });
 
@@ -663,7 +680,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     }
 
     return prisma.shoppingListEntry.update({
-      where: { id, shoppingList: { userId: request.userId } },
+      where: { id, shoppingList: { householdId: request.householdId } },
       data: {
         ...(quantity !== undefined ? { quantity } : {}),
         ...(unit !== undefined ? { unit } : {}),
@@ -678,7 +695,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const existingEntry = await prisma.shoppingListEntry.findFirst({
-      where: { id, shoppingList: { userId: request.userId } },
+      where: { id, shoppingList: { householdId: request.householdId } },
       include: { shoppingList: { select: { completedAt: true } } },
     });
     if (!existingEntry) {

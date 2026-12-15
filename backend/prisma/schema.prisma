@@ -1,7 +1,9 @@
-// All top-level models carry a `userId` column that stores the Supabase auth
-// user id (`auth.users.id`, i.e. the verified JWT `sub` claim). There is
-// intentionally no `User` model in this database: Supabase owns identity, and
-// Prisma only owns the app data, scoped by the authed userId in every query.
+// All top-level models belong to a Household (`householdId`), and every query
+// is scoped by the household of the authed user. `createdById` (DB column
+// "userId") stores the Supabase auth user id (`auth.users.id`, the verified JWT
+// `sub`) of whoever created the row; it is informational and never filters.
+// There is intentionally no `User` model in this database: Supabase owns
+// identity, and Prisma only owns the app data.
 
 generator client {
   provider = "prisma-client-js"
@@ -13,8 +15,8 @@ datasource db {
 
 model Ingredient {
   id              String   @id @default(cuid())
-  userId          String
-  householdId     String?
+  createdById     String   @map("userId")
+  householdId     String
   name            String
   nameKey         String
   categoryId      String?
@@ -33,9 +35,9 @@ model Ingredient {
   recipeIngredients   RecipeIngredient[]
   expenses            Expense[]
 
-  household Household? @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
 
-  @@unique([userId, nameKey])
+  @@unique([householdId, nameKey])
   @@index([categoryId])
 }
 
@@ -73,8 +75,8 @@ model IngredientPrice {
 
 model Supermarket {
   id          String   @id @default(cuid())
-  userId      String
-  householdId String?
+  createdById String   @map("userId")
+  householdId String
   name        String
   nameKey     String
   createdAt   DateTime @default(now())
@@ -84,15 +86,15 @@ model Supermarket {
   shoppingLists ShoppingList[]
   expenses      Expense[]
 
-  household Household? @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
 
-  @@unique([userId, nameKey])
+  @@unique([householdId, nameKey])
 }
 
 model PantryEntry {
   id           String   @id @default(cuid())
-  userId       String
-  householdId  String?
+  createdById  String   @map("userId")
+  householdId  String
   ingredientId String
   quantity     Float?
   unit         String?
@@ -101,20 +103,20 @@ model PantryEntry {
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
-  household Household? @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
 
-  @@index([userId])
+  @@index([householdId])
   @@index([ingredientId])
 }
 
 model ShoppingList {
   id                  String    @id @default(cuid())
-  userId              String
-  householdId         String?
+  createdById         String    @map("userId")
+  householdId         String
   name                String
   createdAt           DateTime  @default(now())
   // Only the canonical /current list is true; null keeps normal lists out of
-  // the per-user unique slot while allowing the current list to be replaced.
+  // the per-household unique slot while allowing the current list to be replaced.
   currentMarker       Boolean?
   // The store this list is planned for. Optional; pre-fills price capture and
   // defines "total at this store" for the estimator (Phase 1).
@@ -130,10 +132,10 @@ model ShoppingList {
   entries     ShoppingListEntry[]
   expenses    Expense[]
 
-  household Household? @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
 
-  @@unique([userId, currentMarker])
-  @@index([userId])
+  @@unique([householdId, currentMarker])
+  @@index([householdId])
   @@index([supermarketId])
 }
 
@@ -149,8 +151,8 @@ enum ExpenseSource {
 
 model Expense {
   id             String        @id @default(cuid())
-  userId         String
-  householdId    String?
+  createdById    String        @map("userId")
+  householdId    String
   amountMinor    Int
   currency       String
   spentAt        DateTime
@@ -165,11 +167,11 @@ model Expense {
   ingredient   Ingredient?   @relation(fields: [ingredientId], references: [id], onDelete: SetNull)
   shoppingList ShoppingList? @relation(fields: [shoppingListId], references: [id], onDelete: SetNull)
 
-  household Household? @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
 
   @@index([spentAt])
   @@index([ingredientId])
-  @@index([userId, spentAt])
+  @@index([householdId, spentAt])
 }
 
 model ShoppingListEntry {
@@ -197,8 +199,8 @@ enum CategoryType {
 
 model Category {
   id          String       @id @default(cuid())
-  userId      String
-  householdId String?
+  createdById String       @map("userId")
+  householdId String
   type        CategoryType
   name        String
   nameKey     String
@@ -211,9 +213,9 @@ model Category {
   recipes     Recipe[]
   ingredients Ingredient[] @relation("IngredientCategory")
 
-  household Household? @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
 
-  @@unique([userId, type, nameKey])
+  @@unique([householdId, type, nameKey])
   @@index([type])
 }
 
@@ -235,8 +237,8 @@ model RecipeStep {
 // UPDATED: Recipe model
 model Recipe {
   id          String   @id @default(cuid())
-  userId      String
-  householdId String?
+  createdById String   @map("userId")
+  householdId String
   title       String
   description String? // NEW: short blurb for hub cards
   imageUrl    String? // NEW: optional image URL
@@ -257,9 +259,9 @@ model Recipe {
   steps       RecipeStep[] // NEW: replaces old instructions string
   cookLogs    CookLog[]
 
-  household Household? @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
 
-  @@index([userId])
+  @@index([householdId])
   @@index([categoryId])
 }
 
