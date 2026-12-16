@@ -38,7 +38,7 @@ const INGREDIENT_INCLUDE = { categoryRef: true } as const;
 export async function pantryRoutes(server: FastifyInstance) {
   server.get("/pantry", async (request) =>
     prisma.pantryEntry.findMany({
-      where: { userId: request.userId },
+      where: { householdId: request.householdId },
       include: { ingredient: { include: INGREDIENT_INCLUDE } },
       orderBy: { addedAt: "desc" },
     }),
@@ -48,7 +48,7 @@ export async function pantryRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const entry = await prisma.pantryEntry.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
       include: { ingredient: { include: INGREDIENT_INCLUDE } },
     });
 
@@ -63,13 +63,14 @@ export async function pantryRoutes(server: FastifyInstance) {
     const { ingredientId, quantity, unit, note } =
       createPantryEntrySchema.parse(request.body ?? {});
 
-    if (!(await ownsIngredient(request.userId, ingredientId))) {
+    if (!(await ownsIngredient(request.householdId, ingredientId))) {
       return reply.code(400).send({ error: "invalid ingredient" });
     }
 
     return prisma.pantryEntry.create({
       data: {
-        userId: request.userId,
+        householdId: request.householdId,
+        createdById: request.userId,
         ingredientId,
         quantity: quantity ?? null,
         unit: unit ?? null,
@@ -86,7 +87,7 @@ export async function pantryRoutes(server: FastifyInstance) {
     );
 
     const existingEntry = await prisma.pantryEntry.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
     });
     if (!existingEntry) {
       return reply.code(404).send({ error: "Pantry entry not found" });
@@ -100,7 +101,7 @@ export async function pantryRoutes(server: FastifyInstance) {
     }
 
     return prisma.pantryEntry.update({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
       data: {
         ...(quantity !== undefined ? { quantity } : {}),
         ...(unit !== undefined ? { unit } : {}),
@@ -113,7 +114,9 @@ export async function pantryRoutes(server: FastifyInstance) {
   server.delete("/pantry/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    await prisma.pantryEntry.delete({ where: { id, userId: request.userId } });
+    await prisma.pantryEntry.delete({
+      where: { id, householdId: request.householdId },
+    });
     return reply.code(204).send();
   });
 }

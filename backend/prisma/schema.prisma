@@ -1,7 +1,9 @@
-// All top-level models carry a `userId` column that stores the Supabase auth
-// user id (`auth.users.id`, i.e. the verified JWT `sub` claim). There is
-// intentionally no `User` model in this database: Supabase owns identity, and
-// Prisma only owns the app data, scoped by the authed userId in every query.
+// All top-level models belong to a Household (`householdId`), and every query
+// is scoped by the household of the authed user. `createdById` (DB column
+// "userId") stores the Supabase auth user id (`auth.users.id`, the verified JWT
+// `sub`) of whoever created the row; it is informational and never filters.
+// There is intentionally no `User` model in this database: Supabase owns
+// identity, and Prisma only owns the app data.
 
 generator client {
   provider = "prisma-client-js"
@@ -13,7 +15,8 @@ datasource db {
 
 model Ingredient {
   id              String   @id @default(cuid())
-  userId          String
+  createdById     String   @map("userId")
+  householdId     String
   name            String
   nameKey         String
   categoryId      String?
@@ -32,7 +35,9 @@ model Ingredient {
   recipeIngredients   RecipeIngredient[]
   expenses            Expense[]
 
-  @@unique([userId, nameKey])
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
+
+  @@unique([householdId, nameKey])
   @@index([categoryId])
 }
 
@@ -69,23 +74,27 @@ model IngredientPrice {
 }
 
 model Supermarket {
-  id        String   @id @default(cuid())
-  userId    String
-  name      String
-  nameKey   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  createdById String   @map("userId")
+  householdId String
+  name        String
+  nameKey     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   prices        IngredientPrice[]
   shoppingLists ShoppingList[]
   expenses      Expense[]
 
-  @@unique([userId, nameKey])
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
+
+  @@unique([householdId, nameKey])
 }
 
 model PantryEntry {
   id           String   @id @default(cuid())
-  userId       String
+  createdById  String   @map("userId")
+  householdId  String
   ingredientId String
   quantity     Float?
   unit         String?
@@ -94,18 +103,21 @@ model PantryEntry {
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
-  @@index([userId])
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
+
+  @@index([householdId])
   @@index([ingredientId])
 }
 
 model ShoppingList {
-  id        String   @id @default(cuid())
-  userId    String
-  name      String
-  createdAt DateTime @default(now())
+  id                  String    @id @default(cuid())
+  createdById         String    @map("userId")
+  householdId         String
+  name                String
+  createdAt           DateTime  @default(now())
   // Only the canonical /current list is true; null keeps normal lists out of
-  // the per-user unique slot while allowing the current list to be replaced.
-  currentMarker Boolean?
+  // the per-household unique slot while allowing the current list to be replaced.
+  currentMarker       Boolean?
   // The store this list is planned for. Optional; pre-fills price capture and
   // defines "total at this store" for the estimator (Phase 1).
   supermarketId       String?
@@ -120,8 +132,10 @@ model ShoppingList {
   entries     ShoppingListEntry[]
   expenses    Expense[]
 
-  @@unique([userId, currentMarker])
-  @@index([userId])
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
+
+  @@unique([householdId, currentMarker])
+  @@index([householdId])
   @@index([supermarketId])
 }
 
@@ -137,7 +151,8 @@ enum ExpenseSource {
 
 model Expense {
   id             String        @id @default(cuid())
-  userId         String
+  createdById    String        @map("userId")
+  householdId    String
   amountMinor    Int
   currency       String
   spentAt        DateTime
@@ -152,9 +167,11 @@ model Expense {
   ingredient   Ingredient?   @relation(fields: [ingredientId], references: [id], onDelete: SetNull)
   shoppingList ShoppingList? @relation(fields: [shoppingListId], references: [id], onDelete: SetNull)
 
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
+
   @@index([spentAt])
   @@index([ingredientId])
-  @@index([userId, spentAt])
+  @@index([householdId, spentAt])
 }
 
 model ShoppingListEntry {
@@ -181,21 +198,24 @@ enum CategoryType {
 }
 
 model Category {
-  id        String       @id @default(cuid())
-  userId    String
-  type      CategoryType
-  name      String
-  nameKey   String
+  id          String       @id @default(cuid())
+  createdById String       @map("userId")
+  householdId String
+  type        CategoryType
+  name        String
+  nameKey     String
   // INGREDIENT categories only: products in one are hidden from recipe
   // ingredient search. List, pantry, prices and expenses ignore it.
-  isNonFood Boolean      @default(false)
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  isNonFood   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   recipes     Recipe[]
   ingredients Ingredient[] @relation("IngredientCategory")
 
-  @@unique([userId, type, nameKey])
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
+
+  @@unique([householdId, type, nameKey])
   @@index([type])
 }
 
@@ -217,7 +237,8 @@ model RecipeStep {
 // UPDATED: Recipe model
 model Recipe {
   id          String   @id @default(cuid())
-  userId      String
+  createdById String   @map("userId")
+  householdId String
   title       String
   description String? // NEW: short blurb for hub cards
   imageUrl    String? // NEW: optional image URL
@@ -232,13 +253,15 @@ model Recipe {
 
   // Where the recipe was imported from (Phase 3 URL import). Written silently
   // by the import confirm flow; "adapted from" display is later work.
-  sourceUrl  String?
+  sourceUrl String?
 
   ingredients RecipeIngredient[]
   steps       RecipeStep[] // NEW: replaces old instructions string
   cookLogs    CookLog[]
 
-  @@index([userId])
+  household Household @relation(fields: [householdId], references: [id], onDelete: Restrict)
+
+  @@index([householdId])
   @@index([categoryId])
 }
 
@@ -268,4 +291,36 @@ model RecipeIngredient {
   @@unique([recipeId, ingredientId])
   @@index([recipeId])
   @@index([ingredientId])
+}
+
+// A shared kitchen. Every top-level row belongs to one; members see and edit
+// all of it. One household per user (HouseholdMember.userId is the PK).
+model Household {
+  id              String    @id @default(cuid())
+  // Single-use join code; null = no open invite.
+  inviteCode      String?   @unique
+  inviteExpiresAt DateTime?
+  createdAt       DateTime  @default(now())
+
+  members       HouseholdMember[]
+  ingredients   Ingredient[]
+  supermarkets  Supermarket[]
+  pantryEntries PantryEntry[]
+  shoppingLists ShoppingList[]
+  expenses      Expense[]
+  categories    Category[]
+  recipes       Recipe[]
+}
+
+model HouseholdMember {
+  // Supabase auth.users.id. Primary key, so a user is in one household.
+  userId      String   @id
+  householdId String
+  // Snapshot from the JWT, only for the members list.
+  email       String?
+  joinedAt    DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
 }

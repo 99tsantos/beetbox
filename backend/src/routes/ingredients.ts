@@ -89,7 +89,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
   // and the detail page loads it from /ingredients/:id/prices.
   server.get("/ingredients", async (request) =>
     prisma.ingredient.findMany({
-      where: { userId: request.userId },
+      where: { householdId: request.householdId },
       orderBy: { updatedAt: "desc" },
       include: { categoryRef: true },
     }),
@@ -102,12 +102,15 @@ export async function ingredientsRoutes(server: FastifyInstance) {
   server.get("/ingredients/stats", async (request) => {
     const latestPrices = await getLatestPricePerIngredient(
       prisma,
-      request.userId,
+      request.householdId,
     );
     const bought = await prisma.shoppingListEntry.findMany({
       where: {
         checked: true,
-        shoppingList: { userId: request.userId, completedAt: { not: null } },
+        shoppingList: {
+          householdId: request.householdId,
+          completedAt: { not: null },
+        },
       },
       select: {
         ingredientId: true,
@@ -156,7 +159,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const ingredient = await prisma.ingredient.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
       include: FULL_INCLUDE,
     });
 
@@ -171,7 +174,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const ingredient = await prisma.ingredient.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
       include: PRICE_INCLUDE,
     });
 
@@ -186,7 +189,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const ingredient = await prisma.ingredient.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
     });
     if (!ingredient) {
       return reply.code(404).send({ error: "Ingredient not found" });
@@ -201,14 +204,16 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const parsedInput = priceObservationSchema.parse(request.body ?? {});
 
     const ingredient = await prisma.ingredient.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
     });
     if (!ingredient) {
       return reply.code(404).send({ error: "Ingredient not found" });
     }
 
     if (
-      !(await ownsSupermarkets(request.userId, [parsedInput.supermarketId]))
+      !(await ownsSupermarkets(request.householdId, [
+        parsedInput.supermarketId,
+      ]))
     ) {
       return reply.code(400).send({ error: "invalid supermarket" });
     }
@@ -236,7 +241,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       where: {
         id: priceId,
         ingredientId: id,
-        ingredient: { userId: request.userId },
+        ingredient: { householdId: request.householdId },
       },
     });
     if (count === 0) {
@@ -259,7 +264,9 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const normalizedName = name.trim();
 
     if (categoryId) {
-      if (!(await ownsCategory(request.userId, categoryId, "INGREDIENT"))) {
+      if (
+        !(await ownsCategory(request.householdId, categoryId, "INGREDIENT"))
+      ) {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -267,7 +274,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const nameKey = normalizeName(normalizedName);
 
     const existingIngredient = await prisma.ingredient.findFirst({
-      where: { userId: request.userId, nameKey },
+      where: { householdId: request.householdId, nameKey },
     });
 
     if (existingIngredient) {
@@ -280,7 +287,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
     if (
       !(await ownsSupermarkets(
-        request.userId,
+        request.householdId,
         normalizedPrices.map((price) => price.supermarketId),
       ))
     ) {
@@ -290,7 +297,8 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const createdIngredient = await prisma.$transaction(async (tx) => {
       const ingredient = await tx.ingredient.create({
         data: {
-          userId: request.userId,
+          householdId: request.householdId,
+          createdById: request.userId,
           name: normalizedName,
           nameKey,
           categoryId: categoryId || null,
@@ -312,7 +320,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     });
 
     return prisma.ingredient.findUnique({
-      where: { id: createdIngredient.id, userId: request.userId },
+      where: { id: createdIngredient.id, householdId: request.householdId },
       include: FULL_INCLUDE,
     });
   });
@@ -329,14 +337,16 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     } = updateIngredientSchema.parse(request.body ?? {});
 
     const existingIngredient = await prisma.ingredient.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
     });
     if (!existingIngredient) {
       return reply.code(404).send({ error: "Ingredient not found" });
     }
 
     if (categoryId !== undefined && categoryId !== null) {
-      if (!(await ownsCategory(request.userId, categoryId, "INGREDIENT"))) {
+      if (
+        !(await ownsCategory(request.householdId, categoryId, "INGREDIENT"))
+      ) {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -345,7 +355,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const nextNameKey = nextName ? normalizeName(nextName) : undefined;
     if (nextNameKey && nextNameKey !== existingIngredient.nameKey) {
       const duplicateIngredient = await prisma.ingredient.findFirst({
-        where: { userId: request.userId, nameKey: nextNameKey },
+        where: { householdId: request.householdId, nameKey: nextNameKey },
       });
 
       if (duplicateIngredient) {
@@ -359,7 +369,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
     if (
       !(await ownsSupermarkets(
-        request.userId,
+        request.householdId,
         normalizedPrices.map((price) => price.supermarketId),
       ))
     ) {
@@ -380,7 +390,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
     await prisma.$transaction(async (tx) => {
       await tx.ingredient.update({
-        where: { id, userId: request.userId },
+        where: { id, householdId: request.householdId },
         data: {
           name: nextName || existingIngredient.name,
           nameKey: nextNameKey ?? existingIngredient.nameKey,
@@ -409,7 +419,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     });
 
     return prisma.ingredient.findUnique({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
       include: FULL_INCLUDE,
     });
   });
@@ -423,7 +433,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const ingredient = await prisma.ingredient.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
     });
     if (!ingredient) {
       return reply.code(404).send({ error: "Ingredient not found" });
@@ -443,14 +453,19 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     await prisma.$transaction(async (tx) => {
       await tx.ingredientPrice.deleteMany({ where: { ingredientId: id } });
       await tx.pantryEntry.deleteMany({
-        where: { ingredientId: id, userId: request.userId },
+        where: { ingredientId: id, householdId: request.householdId },
       });
       await tx.shoppingListEntry.deleteMany({
-        where: { ingredientId: id, shoppingList: { userId: request.userId } },
+        where: {
+          ingredientId: id,
+          shoppingList: { householdId: request.householdId },
+        },
       });
       // If a recipe picked it up since the count above, the FK (RESTRICT)
       // fails this delete and the whole transaction rolls back.
-      await tx.ingredient.delete({ where: { id, userId: request.userId } });
+      await tx.ingredient.delete({
+        where: { id, householdId: request.householdId },
+      });
     });
     return reply.code(204).send();
   });

@@ -1,4 +1,4 @@
-// Per-user rate limits for recipe import. Sit on the import routes as a
+// Per-user rate limits for recipe import (and household join, at the end). Sit on the import routes as a
 // preHandler, so they run AFTER the global auth hook and are keyed by
 // request.userId — never by IP. That ordering is the point: the global
 // per-IP limiter stays a coarse guard (see TODO Health Check about trustProxy
@@ -17,21 +17,21 @@ type Usage = {
   dayTimestamps: number[];
 };
 
-export type ImportLimitCheck = {
+export type UserLimitCheck = {
   allowed: boolean;
   /** Seconds until the next import is allowed; 0 when allowed. */
   retryAfterSeconds: number;
 };
 
-export type ImportLimiter = (userId: string, now?: number) => ImportLimitCheck;
+export type UserLimiter = (userId: string, now?: number) => UserLimitCheck;
 
-export const createImportLimiter = ({
+export const createUserLimiter = ({
   minIntervalMs,
   dailyMax,
 }: {
   minIntervalMs: number;
   dailyMax: number;
-}): ImportLimiter => {
+}): UserLimiter => {
   const usageByUser = new Map<string, Usage>();
 
   return (userId, now = Date.now()) => {
@@ -71,12 +71,19 @@ export const createImportLimiter = ({
   };
 };
 
-export const urlImportLimit = createImportLimiter({
+export const urlImportLimit = createUserLimiter({
   minIntervalMs: 30_000,
   dailyMax: 20,
 });
 
-export const pasteImportLimit = createImportLimiter({
+export const pasteImportLimit = createUserLimiter({
   minIntervalMs: 3_000,
   dailyMax: 200,
+});
+
+// Joining a household: guessing a code is the only way in, so ~5 tries a
+// minute and 20 a day per person.
+export const householdJoinLimit = createUserLimiter({
+  minIntervalMs: 12_000,
+  dailyMax: 20,
 });

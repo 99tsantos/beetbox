@@ -11,8 +11,10 @@ import {
   assertAuthConfig,
   verifyAccessToken,
 } from "./lib/auth.js";
+import { resolveHouseholdId } from "./lib/household.js";
 import { categoriesRoutes } from "./routes/categories.js";
 import { expenseRoutes } from "./routes/expenses.js";
+import { householdRoutes } from "./routes/household.js";
 import { importRecipesRoutes } from "./routes/importRecipes.js";
 import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
@@ -25,22 +27,27 @@ const server = Fastify({ logger: true });
 // Reading request.userId outside a route behind the auth hook must fail loudly:
 // Prisma treats `where: { userId: undefined }` as no filter, which would leak
 // every user's data. The hidden symbol field is only set by the hook itself.
-const userIdFieldKey = Symbol("userId");
+// The same goes for request.householdId, which scopes every query.
+const guardedRequestField = (name: "userId" | "householdId") => {
+  const fieldKey = Symbol(name);
+  server.decorateRequest(name, {
+    getter(this: FastifyRequest) {
+      const value = (this as unknown as Record<symbol, unknown>)[fieldKey];
+      if (typeof value !== "string" || !value) {
+        throw new Error(
+          `${name} is not available - route is not behind the auth hook`,
+        );
+      }
+      return value;
+    },
+    setter(this: FastifyRequest, value: string) {
+      (this as unknown as Record<symbol, unknown>)[fieldKey] = value;
+    },
+  });
+};
 
-server.decorateRequest("userId", {
-  getter(this: FastifyRequest) {
-    const value = (this as unknown as Record<symbol, unknown>)[userIdFieldKey];
-    if (typeof value !== "string" || !value) {
-      throw new Error(
-        "userId is not available - route is not behind the auth hook",
-      );
-    }
-    return value;
-  },
-  setter(this: FastifyRequest, value: string) {
-    (this as unknown as Record<symbol, unknown>)[userIdFieldKey] = value;
-  },
-});
+guardedRequestField("userId");
+guardedRequestField("householdId");
 
 assertAuthConfig();
 
@@ -185,8 +192,9 @@ server.addHook("onRequest", async (request, reply) => {
     return reply.code(401).send({ error: "Unauthorized" });
   }
 
+  let user: Awaited<ReturnType<typeof verifyAccessToken>>;
   try {
-    request.userId = await verifyAccessToken(bearerToken.trim());
+    user = await verifyAccessToken(bearerToken.trim());
   } catch (error) {
     if (error instanceof AuthInfrastructureError) {
       // A Supabase/JWKS outage is not the user's fault; 503 keeps clients from
@@ -196,6 +204,10 @@ server.addHook("onRequest", async (request, reply) => {
     }
     return reply.code(401).send({ error: "Unauthorized" });
   }
+
+  request.userId = user.userId;
+  // A database error here goes to the error handler as a 500.
+  request.householdId = await resolveHouseholdId(user.userId, user.email);
 });
 
 await server.register(ingredientsRoutes);
@@ -206,6 +218,7 @@ await server.register(importRecipesRoutes);
 await server.register(categoriesRoutes);
 await server.register(supermarketsRoutes);
 await server.register(expenseRoutes);
+await server.register(householdRoutes);
 
 const port = Number(process.env.PORT ?? 4000);
 

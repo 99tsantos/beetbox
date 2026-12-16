@@ -9,8 +9,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
-  type ImportLimiter,
   pasteImportLimit,
+  type UserLimiter,
   urlImportLimit,
 } from "../lib/importRateLimit.js";
 import { extractRecipeDraftFromHtml } from "../lib/recipeFeeders.js";
@@ -34,7 +34,7 @@ const importUrlSchema = z.object({
 // time preHandlers execute. A body that fails validation costs nothing: the
 // handler rejects it with a 400 before any work is done.
 const requireBudget =
-  (limiter: ImportLimiter, schema: z.ZodType) =>
+  (limiter: UserLimiter, schema: z.ZodType) =>
   async (request: FastifyRequest, reply: FastifyReply) => {
     if (!schema.safeParse(request.body ?? {}).success) return;
     const check = limiter(request.userId, Date.now());

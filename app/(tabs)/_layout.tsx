@@ -91,6 +91,7 @@ export default function TabLayout() {
           <Tabs.Screen name="recipes/[id]/edit" />
           <Tabs.Screen name="settings/manage-categories" />
           <Tabs.Screen name="settings/manage-supermarkets" />
+          <Tabs.Screen name="settings/household" />
         </Tabs>
       </View>
 

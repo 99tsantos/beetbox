@@ -87,7 +87,7 @@ export async function expenseRoutes(server: FastifyInstance) {
         : monthRange(month);
 
     const where = {
-      userId: request.userId,
+      householdId: request.householdId,
       spentAt: { gte: start, lt: end },
     };
     const [rows, totalsByCurrency] = await Promise.all([
@@ -122,20 +122,21 @@ export async function expenseRoutes(server: FastifyInstance) {
       createExpenseSchema.parse(request.body ?? {});
 
     if (ingredientId) {
-      if (!(await ownsIngredient(request.userId, ingredientId))) {
+      if (!(await ownsIngredient(request.householdId, ingredientId))) {
         return reply.code(400).send({ error: "invalid ingredient" });
       }
     }
 
     if (supermarketId) {
-      if (!(await ownsSupermarket(request.userId, supermarketId))) {
+      if (!(await ownsSupermarket(request.householdId, supermarketId))) {
         return reply.code(400).send({ error: "Invalid supermarket" });
       }
     }
 
     return prisma.expense.create({
       data: {
-        userId: request.userId,
+        householdId: request.householdId,
+        createdById: request.userId,
         amountMinor,
         currency,
         spentAt: new Date(),
@@ -154,7 +155,7 @@ export async function expenseRoutes(server: FastifyInstance) {
       updateExpenseSchema.parse(request.body ?? {});
 
     const existingExpense = await prisma.expense.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
     });
     if (!existingExpense) {
       return reply.code(404).send({ error: "Expense not found" });
@@ -166,13 +167,13 @@ export async function expenseRoutes(server: FastifyInstance) {
     }
 
     if (ingredientId) {
-      if (!(await ownsIngredient(request.userId, ingredientId))) {
+      if (!(await ownsIngredient(request.householdId, ingredientId))) {
         return reply.code(400).send({ error: "invalid ingredient" });
       }
     }
 
     if (supermarketId) {
-      if (!(await ownsSupermarket(request.userId, supermarketId))) {
+      if (!(await ownsSupermarket(request.householdId, supermarketId))) {
         return reply.code(400).send({ error: "Invalid supermarket" });
       }
     }
@@ -198,7 +199,7 @@ export async function expenseRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     const existingExpense = await prisma.expense.findFirst({
-      where: { id, userId: request.userId },
+      where: { id, householdId: request.householdId },
     });
     if (!existingExpense) {
       return reply.code(404).send({ error: "Expense not found" });
