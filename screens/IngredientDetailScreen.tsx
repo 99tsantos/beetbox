@@ -1,5 +1,4 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
@@ -27,7 +26,7 @@ import { useProductStockActions } from "../hooks/useProductStockActions";
 import type { TranslationDictionary } from "../i18n";
 import { formatRelativeShort } from "../lib/formatTime";
 import { formatMoney } from "../lib/money";
-import { goBackOr } from "../lib/navigation";
+import { useGoBackOr } from "../lib/navigation";
 import {
   buildChartSlots,
   buildPriceSeries,
@@ -74,7 +73,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   const logPriceMutation = useLogPrice();
   const deleteIngredientMutation = useDeleteIngredient();
   const { currency } = useAppCurrency();
-  const router = useRouter();
+  const goBackOr = useGoBackOr();
   const stockActions = useProductStockActions(ingredientId || null, t);
 
   const [range, setRange] = useState<PriceRange>(DEFAULT_PRICE_RANGE);
@@ -106,7 +105,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     try {
       await deleteIngredientMutation.mutateAsync(ingredientId);
       showSuccess(t.ingredientHistory.deleted.replace("{name}", name));
-      goBackOr(router, "/products");
+      goBackOr("/products");
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         showError(t.ingredientHistory.deleteBlockedByRecipes);

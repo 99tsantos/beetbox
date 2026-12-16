@@ -1,8 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { Pressable } from "react-native";
 
-import { goBackOr } from "../lib/navigation";
+import { useGoBackOr } from "../lib/navigation";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size } from "../theme/tokens";
 
@@ -20,14 +19,14 @@ export default function BackButton({
 }: BackButtonProps) {
   const styles = useStyles();
   const { color } = useTheme();
-  const router = useRouter();
+  const goBackOr = useGoBackOr();
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
-      onPress={() => goBackOr(router, fallbackHref)}
+      onPress={() => goBackOr(fallbackHref)}
       style={[styles.button, onBand && styles.buttonOnBand]}
     >
       <MaterialCommunityIcons

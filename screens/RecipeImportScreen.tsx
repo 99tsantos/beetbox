@@ -1,6 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -31,7 +30,7 @@ import {
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
-import { goBackOr } from "../lib/navigation";
+import { useGoBackOr } from "../lib/navigation";
 import { normalizeName } from "../lib/normalizeName";
 import { showApiError, showError } from "../lib/toast";
 import { isKnownUnit } from "../lib/units";
@@ -77,7 +76,7 @@ type Props = {
 export default function RecipeImportScreen({ t }: Props) {
   const styles = useStyles();
   const { color } = useTheme();
-  const router = useRouter();
+  const goBackOr = useGoBackOr();
   const queryClient = useQueryClient();
   const { data: ingredientCatalog = [] } = useIngredientsQuery();
   const createRecipeMutation = useCreateRecipe();
@@ -321,7 +320,7 @@ export default function RecipeImportScreen({ t }: Props) {
           note: row.note.trim() || null,
         })),
       });
-      goBackOr(router, "/recipes");
+      goBackOr("/recipes");
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
     }
@@ -386,7 +385,7 @@ export default function RecipeImportScreen({ t }: Props) {
           <View style={styles.inputButtons}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => goBackOr(router, "/recipes")}
+              onPress={() => goBackOr("/recipes")}
               style={[styles.inputButton, styles.cancelButton]}
             >
               <Text style={styles.cancelButtonText}>{t.common.close}</Text>

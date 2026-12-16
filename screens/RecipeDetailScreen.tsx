@@ -24,7 +24,7 @@ import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import type { TranslationDictionary } from "../i18n";
 import { getCookInfo } from "../lib/cookInfo";
 import { formatShortDate, formatTotalTime } from "../lib/formatTime";
-import { goBackOr } from "../lib/navigation";
+import { useGoBackOr } from "../lib/navigation";
 import { showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
@@ -41,6 +41,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const styles = useStyles();
   const { color } = useTheme();
   const router = useRouter();
+  const goBackOr = useGoBackOr();
   const {
     data: recipe,
     isLoading: loading,
@@ -90,7 +91,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     setDeleting(true);
     try {
       await deleteRecipeMutation.mutateAsync(recipe.id);
-      goBackOr(router, "/recipes");
+      goBackOr("/recipes");
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
     } finally {

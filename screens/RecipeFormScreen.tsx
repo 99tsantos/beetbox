@@ -1,7 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -34,7 +33,7 @@ import {
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
-import { goBackOr } from "../lib/navigation";
+import { useGoBackOr } from "../lib/navigation";
 import { normalizeName } from "../lib/normalizeName";
 import { showApiError, showError } from "../lib/toast";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
@@ -65,7 +64,7 @@ type IngredientRow = {
 export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const styles = useStyles();
   const { color } = useTheme();
-  const router = useRouter();
+  const goBackOr = useGoBackOr();
   const queryClient = useQueryClient();
   const { data: categories = [] } = useCategoriesQuery("RECIPE");
   const { data: ingredientCatalog = [] } = useIngredientsQuery();
@@ -350,7 +349,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
       } else if (recipeId) {
         await updateRecipeMutation.mutateAsync({ id: recipeId, payload });
       }
-      goBackOr(router, "/recipes");
+      goBackOr("/recipes");
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
     } finally {
@@ -680,7 +679,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         <View style={styles.submitButtons}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => goBackOr(router, "/recipes")}
+            onPress={() => goBackOr("/recipes")}
             style={styles.cancelButton}
           >
             <Text style={styles.cancelButtonText}>{t.common.close}</Text>
