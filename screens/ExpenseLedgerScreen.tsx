@@ -226,7 +226,7 @@ export default function ExpenseLedgerScreen({
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title={t.screenTitles.expenses} />
+      <ScreenHeader title={t.nav.expenses} />
 
       <SectionList
         sections={sections}

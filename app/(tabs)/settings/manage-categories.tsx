@@ -1,8 +1,8 @@
+import { useT } from "@/i18n/LanguageProvider";
 import ManageCategoriesScreen from "@/screens/ManageCategoriesScreen";
-import { useAppLanguage } from "../../_layout";
 
 export default function ManageCategoriesRoute() {
-  const { t } = useAppLanguage();
+  const t = useT();
 
   return <ManageCategoriesScreen t={t} type="INGREDIENT" />;
 }

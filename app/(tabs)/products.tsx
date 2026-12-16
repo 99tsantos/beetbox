@@ -1,8 +1,8 @@
+import { useT } from "@/i18n/LanguageProvider";
 import IngredientsScreen from "@/screens/IngredientsScreen";
-import { useAppLanguage } from "../_layout";
 
 export default function IngredientsRoute() {
-  const { t } = useAppLanguage();
+  const t = useT();
 
   return <IngredientsScreen t={t} />;
 }

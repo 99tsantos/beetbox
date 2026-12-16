@@ -1,8 +1,8 @@
+import { useT } from "@/i18n/LanguageProvider";
 import HouseholdScreen from "@/screens/HouseholdScreen";
-import { useAppLanguage } from "../../_layout";
 
 export default function HouseholdRoute() {
-  const { t } = useAppLanguage();
+  const t = useT();
 
   return <HouseholdScreen t={t} />;
 }

@@ -2,12 +2,9 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
-
+import { useT } from "@/i18n/LanguageProvider";
 import { makeStyles, useTheme } from "../../theme/ThemeProvider";
 import { size, space, text } from "../../theme/tokens";
-import { useAppLanguage } from "../_layout";
-
-export { useAppLanguage } from "../_layout";
 
 // Five tabs, each with a visible label. Settings is reached from the gear
 // on the Products band. `shortKey` is the visible label when the full name
@@ -32,7 +29,7 @@ export default function TabLayout() {
   const { color } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
-  const { t } = useAppLanguage();
+  const t = useT();
 
   // Settings belongs to no tab, so nothing is highlighted there.
   const activeTab: TabId | null = pathname.startsWith("/settings")

@@ -10,7 +10,7 @@ import type { Session } from "@supabase/supabase-js";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast, { BaseToast, type ToastConfig } from "react-native-toast-message";
@@ -26,12 +26,7 @@ import {
   setOnUnauthorized,
   setSessionRefresher,
 } from "../apis/client";
-import {
-  getTranslations,
-  type LanguageCode,
-  setActiveLanguage,
-  type TranslationDictionary,
-} from "../i18n";
+import { LanguageProvider, useLanguage, useT } from "../i18n/LanguageProvider";
 import { queryClient } from "../lib/queryClient";
 import { makeStyles, ThemeProvider, useTheme } from "../theme/ThemeProvider";
 import { size, space, text } from "../theme/tokens";
@@ -39,32 +34,12 @@ import { installWebFocusStyle } from "../theme/webFocus";
 
 installWebFocusStyle();
 
-type AppLanguageContextValue = {
-  language: LanguageCode;
-  setLanguage: (language: LanguageCode) => void;
-  t: TranslationDictionary;
-  /** Email of the signed-in user, for the Settings account card. */
-  userEmail: string | null;
-};
-
-const AppLanguageContext = createContext<AppLanguageContextValue | undefined>(
-  undefined,
-);
-
-export function useAppLanguage() {
-  const context = useContext(AppLanguageContext);
-
-  if (!context) {
-    throw new Error("useAppLanguage must be used within AppLanguageProvider");
-  }
-
-  return context;
-}
-
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <RootContent />
+      <LanguageProvider>
+        <RootContent />
+      </LanguageProvider>
     </ThemeProvider>
   );
 }
@@ -72,10 +47,10 @@ export default function RootLayout() {
 function RootContent() {
   const styles = useStyles();
   const { color } = useTheme();
-  const [language, setLanguage] = useState<LanguageCode>("en");
+  const t = useT();
+  const { ready: languageReady } = useLanguage();
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
-  const t = useMemo(() => getTranslations(language), [language]);
   // On a font load error the app falls back to the system font.
   const [fontsLoaded, fontError] = useFonts({
     SchibstedGrotesk_400Regular,
@@ -84,10 +59,6 @@ function RootContent() {
     SchibstedGrotesk_700Bold,
     SchibstedGrotesk_800ExtraBold,
   });
-
-  useEffect(() => {
-    setActiveLanguage(language);
-  }, [language]);
 
   useEffect(() => {
     let active = true;
@@ -175,7 +146,7 @@ function RootContent() {
     };
   }, [styles]);
 
-  if (!sessionReady || (!fontsLoaded && !fontError)) {
+  if (!sessionReady || !languageReady || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator
@@ -188,35 +159,26 @@ function RootContent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AppLanguageContext.Provider
-        value={{
-          language,
-          setLanguage,
-          t,
-          userEmail: session?.user.email ?? null,
-        }}
-      >
-        {/* Light status-bar icons, because the strip behind them is herb. */}
-        <StatusBar style="light" />
-        {/* Keeps every screen clear of the status bar and the system
+      {/* Light status-bar icons, because the strip behind them is herb. */}
+      <StatusBar style="light" />
+      {/* Keeps every screen clear of the status bar and the system
             navigation bar (Android draws edge-to-edge). The top inset is
             herb so it reads as part of the header band; the bottom inset
             stays on the screen ground. */}
-        <SafeAreaView style={styles.topInset} edges={["top"]}>
-          <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Protected guard={!!session}>
-                <Stack.Screen name="index" />
-                <Stack.Screen name="(tabs)" />
-              </Stack.Protected>
-              <Stack.Protected guard={!session}>
-                <Stack.Screen name="sign-in" />
-              </Stack.Protected>
-            </Stack>
-          </SafeAreaView>
+      <SafeAreaView style={styles.topInset} edges={["top"]}>
+        <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={!!session}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="(tabs)" />
+            </Stack.Protected>
+            <Stack.Protected guard={!session}>
+              <Stack.Screen name="sign-in" />
+            </Stack.Protected>
+          </Stack>
         </SafeAreaView>
-        <Toast config={toastConfig} />
-      </AppLanguageContext.Provider>
+      </SafeAreaView>
+      <Toast config={toastConfig} />
     </QueryClientProvider>
   );
 }

@@ -297,7 +297,7 @@ export default function RecipesScreen({ t }: Props) {
   if (loading) {
     return (
       <View style={styles.container}>
-        <ScreenHeader title={t.screenTitles.recipes} />
+        <ScreenHeader title={t.nav.recipes} />
         <LoadingState label={t.common.loading} />
       </View>
     );
@@ -306,7 +306,7 @@ export default function RecipesScreen({ t }: Props) {
   return (
     <View style={styles.container}>
       <ScreenHeader
-        title={t.screenTitles.recipes}
+        title={t.nav.recipes}
         trailing={
           <>
             <HeaderIconButton

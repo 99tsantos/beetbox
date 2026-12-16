@@ -1,9 +1,8 @@
+import { useT } from "@/i18n/LanguageProvider";
 import SignInScreen from "@/screens/SignInScreen";
 
-import { useAppLanguage } from "./_layout";
-
 export default function SignInRoute() {
-  const { t } = useAppLanguage();
+  const t = useT();
 
   return <SignInScreen t={t} />;
 }

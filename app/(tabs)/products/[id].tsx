@@ -1,10 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
-
+import { useT } from "@/i18n/LanguageProvider";
 import IngredientDetailScreen from "@/screens/IngredientDetailScreen";
-import { useAppLanguage } from "../_layout";
 
 export default function IngredientDetailRoute() {
-  const { t } = useAppLanguage();
+  const t = useT();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   // "" renders the screen's not-found state instead of requesting
   // /ingredients/undefined.

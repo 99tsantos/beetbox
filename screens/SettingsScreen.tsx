@@ -7,7 +7,8 @@ import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
 import ScreenHeader from "../components/ScreenHeader";
-import type { LanguageCode, TranslationDictionary } from "../i18n";
+import type { LanguageCode } from "../i18n";
+import { useLanguage, useT } from "../i18n/LanguageProvider";
 import type { CurrencyCode } from "../lib/money";
 import { showApiError } from "../lib/toast";
 import {
@@ -18,8 +19,6 @@ import {
 import { radius, size, space, text } from "../theme/tokens";
 
 type SettingsScreenProps = {
-  language: LanguageCode;
-  onLanguageChange: (language: LanguageCode) => void;
   /** Null while the persisted currency is still loading. */
   currency: CurrencyCode | null;
   onCurrencyChange: (currency: CurrencyCode) => void;
@@ -32,12 +31,9 @@ type SettingsScreenProps = {
   onManageSupermarkets?: () => void;
   onManageHousehold?: () => void;
   onSignOut?: () => void | Promise<void>;
-  t: TranslationDictionary;
 };
 
 export default function SettingsScreen({
-  language,
-  onLanguageChange,
   currency,
   onCurrencyChange,
   categoryCount,
@@ -48,8 +44,9 @@ export default function SettingsScreen({
   onManageSupermarkets,
   onManageHousehold,
   onSignOut,
-  t,
 }: SettingsScreenProps) {
+  const t = useT();
+  const { language, setLanguage } = useLanguage();
   const styles = useStyles();
   const { preference, setPreference } = useTheme();
   const [signingOut, setSigningOut] = useState(false);
@@ -124,7 +121,7 @@ export default function SettingsScreen({
                 accessibilityState={{ checked: isSelected }}
                 key={option.value}
                 style={styles.optionRow}
-                onPress={() => onLanguageChange(option.value)}
+                onPress={() => setLanguage(option.value)}
               >
                 <View
                   style={[styles.radio, isSelected && styles.radioSelected]}

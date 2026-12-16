@@ -10,14 +10,6 @@ export const pt: Dictionary = {
     expenses: "Despesas",
     settings: "Definições",
   },
-  screenTitles: {
-    products: "Produtos",
-    shoppingList: "Lista de compras",
-    pantry: "Dispensa",
-    recipes: "Receitas",
-    expenses: "Despesas",
-    settings: "Definições",
-  },
   products: {
     searchPlaceholder: "Procurar produtos...",
     createNamed: 'Criar "{name}"',
@@ -37,6 +29,8 @@ export const pt: Dictionary = {
   settings: {
     title: "Definições",
     languageLabel: "Idioma",
+    languageSaveError:
+      "Não foi possível guardar o idioma neste dispositivo. Volta ao anterior quando reabrires a app.",
     currencyLabel: "Moeda",
     appearanceLabel: "Aparência",
     appearanceSystem: "Igual ao sistema",
