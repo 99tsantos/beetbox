@@ -10,7 +10,7 @@ const LANGUAGE_STORAGE_KEY = "preferredLanguage";
 const isSupportedLanguage = (value: unknown): value is LanguageCode =>
   typeof value === "string" && Object.hasOwn(translations, value);
 
-const languageFromDevice = (): LanguageCode => {
+export const languageFromDevice = (): LanguageCode => {
   try {
     // A user can list several languages; take the first one we have.
     for (const locale of getLocales()) {

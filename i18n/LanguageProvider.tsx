@@ -7,7 +7,11 @@ import {
   useState,
 } from "react";
 
-import { getPreferredLanguage, setPreferredLanguage } from "../lib/language";
+import {
+  getPreferredLanguage,
+  languageFromDevice,
+  setPreferredLanguage,
+} from "../lib/language";
 import { showError } from "../lib/toast";
 import {
   type LanguageCode,
@@ -28,7 +32,10 @@ const LanguageContext = createContext<LanguageContextValue | undefined>(
 );
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<LanguageCode>("en");
+  // Start in the device language so the first frame (the loading screen)
+  // already matches; a saved choice replaces it once read.
+  const [language, setLanguageState] =
+    useState<LanguageCode>(languageFromDevice);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
