@@ -31,6 +31,8 @@ export const es: Dictionary = {
     languageLabel: "Idioma",
     languageSaveError:
       "No se pudo guardar el idioma en este dispositivo. Se restablecerá al volver a abrir la app.",
+    currencySaveError:
+      "No se pudo guardar la moneda en este dispositivo. Se restablecerá al volver a abrir la app.",
     currencyLabel: "Moneda",
     appearanceLabel: "Apariencia",
     appearanceSystem: "Igual que el sistema",

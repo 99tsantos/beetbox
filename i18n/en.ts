@@ -29,6 +29,8 @@ export const en = {
     languageLabel: "Language",
     languageSaveError:
       "Couldn't save the language on this device. It resets next launch.",
+    currencySaveError:
+      "Couldn't save the currency on this device. It resets next launch.",
     currencyLabel: "Currency",
     appearanceLabel: "Appearance",
     appearanceSystem: "Same as system",
