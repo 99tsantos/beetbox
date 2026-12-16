@@ -26,6 +26,7 @@ import {
   setOnUnauthorized,
   setSessionRefresher,
 } from "../apis/client";
+import { userEmailKey } from "../hooks/useUserEmail";
 import { LanguageProvider, useLanguage, useT } from "../i18n/LanguageProvider";
 import { queryClient } from "../lib/queryClient";
 import { makeStyles, ThemeProvider, useTheme } from "../theme/ThemeProvider";
@@ -98,6 +99,9 @@ function RootContent() {
         queryClient.clear();
       }
       cachedUserId = nextUserId;
+      // Settings shows the email; keep it in step with every auth event
+      // (sign-in, token refresh, user updated), not just a change of user.
+      queryClient.setQueryData(userEmailKey, nextSession?.user.email ?? null);
     });
 
     setAccessTokenGetter(
