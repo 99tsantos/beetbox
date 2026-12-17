@@ -342,10 +342,13 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
             <Pressable
               accessibilityRole="button"
               onPress={handleLogCook}
-              style={styles.actionButtonSecondary}
+              style={({ pressed }) => [
+                styles.actionButtonPrimary,
+                pressed && styles.actionButtonPrimaryPressed,
+              ]}
               disabled={logCookMutation.isPending}
             >
-              <Text style={styles.actionButtonTextSecondary}>
+              <Text style={styles.actionButtonTextPrimary}>
                 {logCookMutation.isPending
                   ? t.common.saving
                   : t.recipes.cookedIt}
@@ -559,6 +562,26 @@ const useStyles = makeStyles((color) => ({
     flexWrap: "wrap",
     gap: space.md,
     marginTop: space.sm,
+  },
+  // "Cooked it": the one solid beet action on this screen. Same border width
+  // as the outline buttons so the row heights match.
+  actionButtonPrimary: {
+    flex: 1,
+    minWidth: 140,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
+    backgroundColor: color.accent,
+    alignItems: "center",
+    borderWidth: size.border,
+    borderColor: color.accent,
+  },
+  actionButtonPrimaryPressed: {
+    backgroundColor: color.accentPressed,
+    borderColor: color.accentPressed,
+  },
+  actionButtonTextPrimary: {
+    ...text.button,
+    color: color.onAccent,
   },
   actionButtonSecondary: {
     flex: 1,
