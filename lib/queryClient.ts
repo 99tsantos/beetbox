@@ -33,6 +33,11 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
+      // Offline, the default mode pauses a query with no data and no error,
+      // which screens can't tell from an empty list. Let it fail instead, and
+      // still refetch once the connection is back.
+      networkMode: "always",
+      refetchOnReconnect: true,
       // An expired token will fail the same way on every attempt, and each 401
       // triggers a sign-out, so retrying only fires duplicate auth work. A 404
       // (deleted or foreign id) won't appear on a retry either.
