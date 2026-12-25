@@ -39,6 +39,7 @@ import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import { useT } from "../i18n/LanguageProvider";
+import { focusInput } from "../lib/focusInput";
 import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity, quantityStep } from "../lib/units";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
@@ -338,7 +339,7 @@ export default function PantryScreen() {
                   message={t.pantry.emptyState}
                   action={{
                     label: t.products.addToPantry,
-                    onPress: () => searchRef.current?.focus(),
+                    onPress: () => focusInput(searchRef),
                   }}
                 />
               )

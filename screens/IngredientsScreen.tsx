@@ -35,6 +35,7 @@ import { usePantryQuery } from "../hooks/queries/usePantry";
 import { useAppCurrency } from "../hooks/useAppCurrency";
 import { useProductStockActions } from "../hooks/useProductStockActions";
 import type { TranslationDictionary } from "../i18n";
+import { focusInput } from "../lib/focusInput";
 import {
   emptyIngredientForm,
   // PRICE_HIDDEN: draft price check is skipped while the UI is hidden.
@@ -360,7 +361,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                 message={t.products.empty}
                 action={{
                   label: t.products.addProduct,
-                  onPress: () => searchRef.current?.focus(),
+                  onPress: () => focusInput(searchRef),
                 }}
               />
             )

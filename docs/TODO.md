@@ -132,7 +132,7 @@ Recruiters reach the app in one tap with no form.
 Shipped but only checked on web. Delete a line once you've seen it work on the phone.
 
 - [ ] Mascots: white outline and text ("beetbox", "?", "z") look right on Android, light and dark
-- [ ] Empty screens: the button opens the keyboard on the search field and the mascot still fits
+- [ ] Empty screens: the button opens the keyboard on the search field, also a second time after closing it with the back button, and the mascot still fits
 - [ ] Product sheet: opens/closes with animation, keyboard doesn't cover fields
 - [ ] Price capture: on a list row, in the product sheet, on the product page
 - [ ] Price chart: ranges, €/kg toggle, promo markers, store table

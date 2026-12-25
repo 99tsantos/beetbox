@@ -46,6 +46,7 @@ import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import type { TranslationDictionary } from "../i18n";
+import { focusInput } from "../lib/focusInput";
 import { formatMoney } from "../lib/money";
 import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
@@ -476,7 +477,7 @@ export default function ShoppingListScreen({
                   message={t.shoppingList.emptyState}
                   action={{
                     label: t.products.addToList,
-                    onPress: () => searchRef.current?.focus(),
+                    onPress: () => focusInput(searchRef),
                   }}
                 />
               )
