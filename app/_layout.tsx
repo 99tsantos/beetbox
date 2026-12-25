@@ -26,6 +26,7 @@ import {
   setOnUnauthorized,
   setSessionRefresher,
 } from "../apis/client";
+import TipOverlay from "../components/tips/TipOverlay";
 import { TipsProvider } from "../components/tips/TipsProvider";
 import { userEmailKey } from "../hooks/useUserEmail";
 import { LanguageProvider, useLanguage, useT } from "../i18n/LanguageProvider";
@@ -184,6 +185,7 @@ function RootContent() {
             </Stack>
           </SafeAreaView>
         </SafeAreaView>
+        <TipOverlay />
       </TipsProvider>
       <Toast config={toastConfig} />
     </QueryClientProvider>

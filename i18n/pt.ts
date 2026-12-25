@@ -27,6 +27,26 @@ export const pt: Dictionary = {
     // Provisional row marker (Q8): keep or drop after living with it.
     inPantryQty: "Na despensa: {qty}",
   },
+  // First-visit tip per tab (components/tips). `actions` names the bright
+  // spot for screen readers.
+  tips: {
+    gotIt: "Percebi",
+    products:
+      "Tudo o que compras vive aqui, com os preços. Procura para adicionar algo.",
+    shoppingList:
+      "Adiciona o que precisas, risca na loja e termina a compra para encher a despensa.",
+    pantry: "Isto é o que tens em casa. Procura para adicionar algo.",
+    recipes: "Guarda receitas e eu mostro o que falta na tua despensa.",
+    expenses:
+      "As compras terminadas vêm parar aqui. Junta também o que compraste fora da lista.",
+    actions: {
+      products: "Procurar produtos",
+      shoppingList: "Procurar para adicionar à lista",
+      pantry: "Procurar para adicionar à despensa",
+      recipes: "Criar receita",
+      expenses: "Adicionar uma despesa",
+    },
+  },
   settings: {
     title: "Definições",
     languageLabel: "Idioma",
