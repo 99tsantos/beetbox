@@ -26,6 +26,7 @@ import {
   setOnUnauthorized,
   setSessionRefresher,
 } from "../apis/client";
+import { TipsProvider } from "../components/tips/TipsProvider";
 import { userEmailKey } from "../hooks/useUserEmail";
 import { LanguageProvider, useLanguage, useT } from "../i18n/LanguageProvider";
 import { queryClient } from "../lib/queryClient";
@@ -163,25 +164,27 @@ function RootContent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Light status-bar icons, because the strip behind them is herb. */}
-      <StatusBar style="light" />
-      {/* Keeps every screen clear of the status bar and the system
+      <TipsProvider userId={session?.user.id ?? null}>
+        {/* Light status-bar icons, because the strip behind them is herb. */}
+        <StatusBar style="light" />
+        {/* Keeps every screen clear of the status bar and the system
             navigation bar (Android draws edge-to-edge). The top inset is
             herb so it reads as part of the header band; the bottom inset
             stays on the screen ground. */}
-      <SafeAreaView style={styles.topInset} edges={["top"]}>
-        <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Protected guard={!!session}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(tabs)" />
-            </Stack.Protected>
-            <Stack.Protected guard={!session}>
-              <Stack.Screen name="sign-in" />
-            </Stack.Protected>
-          </Stack>
+        <SafeAreaView style={styles.topInset} edges={["top"]}>
+          <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Protected guard={!!session}>
+                <Stack.Screen name="index" />
+                <Stack.Screen name="(tabs)" />
+              </Stack.Protected>
+              <Stack.Protected guard={!session}>
+                <Stack.Screen name="sign-in" />
+              </Stack.Protected>
+            </Stack>
+          </SafeAreaView>
         </SafeAreaView>
-      </SafeAreaView>
+      </TipsProvider>
       <Toast config={toastConfig} />
     </QueryClientProvider>
   );
