@@ -12,7 +12,7 @@ import EntryAmountEditor, {
   type EntryAmount,
 } from "../components/EntryAmountEditor";
 import EntrySheet from "../components/EntrySheet";
-import ErrorState from "../components/ErrorState";
+import ErrorBanner from "../components/ErrorBanner";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
@@ -446,7 +446,7 @@ export default function ShoppingListScreen({
         />
 
         {listError && !loading ? (
-          <ErrorState
+          <ErrorBanner
             message={t.common.errors.requestFailed}
             retryLabel={t.common.errors.retry}
             onRetry={() => void refetchList()}

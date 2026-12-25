@@ -5,7 +5,7 @@ import { Pressable, SectionList, Text, TextInput, View } from "react-native";
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
 import EntrySheet from "../components/EntrySheet";
-import ErrorState from "../components/ErrorState";
+import ErrorBanner from "../components/ErrorBanner";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
@@ -277,7 +277,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       />
 
       {isError && !loading ? (
-        <ErrorState
+        <ErrorBanner
           message={t.common.errors.requestFailed}
           retryLabel={t.common.errors.retry}
           onRetry={() => void refetch()}

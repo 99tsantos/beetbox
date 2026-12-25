@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "../apis/client";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
-import ErrorState from "../components/ErrorState";
+import ErrorBanner from "../components/ErrorBanner";
 import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
@@ -128,7 +128,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
           <Text style={styles.error}>{t.recipes.notFound}</Text>
         ) : (
           <View style={styles.errorWrap}>
-            <ErrorState
+            <ErrorBanner
               message={t.common.errors.requestFailed}
               retryLabel={t.common.errors.retry}
               onRetry={() => void refetch()}

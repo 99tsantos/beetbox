@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import type { Recipe, RecipeIngredient } from "../apis/recipes";
-import ErrorState from "../components/ErrorState";
+import ErrorBanner from "../components/ErrorBanner";
 import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
@@ -336,7 +336,7 @@ export default function RecipesScreen({ t }: Props) {
       />
       <View style={styles.body}>
         {recipesError ? (
-          <ErrorState
+          <ErrorBanner
             message={t.common.errors.requestFailed}
             retryLabel={t.common.errors.retry}
             onRetry={() => void refetchRecipes()}

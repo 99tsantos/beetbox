@@ -3,21 +3,22 @@ import { Pressable, Text, View } from "react-native";
 import { makeStyles } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
 
-type ErrorStateProps = {
+type ErrorBannerProps = {
   message: string;
   retryLabel: string;
   onRetry: () => void;
 };
 
 /**
- * Inline "request failed" box with a retry button. Deliberately dumb: the
+ * Inline "request failed" box with a retry button, for a refresh that failed
+ * while there is still something to show (else use ErrorState). The
  * caller decides when to show it and what retry does (usually a query refetch).
  */
-export default function ErrorState({
+export default function ErrorBanner({
   message,
   retryLabel,
   onRetry,
-}: ErrorStateProps) {
+}: ErrorBannerProps) {
   const styles = useStyles();
   return (
     <View style={styles.errorBox}>

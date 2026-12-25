@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Share, Text, View } from "react-native";
 import { ApiError } from "../apis/client";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
-import ErrorState from "../components/ErrorState";
+import ErrorBanner from "../components/ErrorBanner";
 import FormInput from "../components/FormInput";
 import LoadingState from "../components/LoadingState";
 import ScreenHeader from "../components/ScreenHeader";
@@ -111,7 +111,7 @@ export default function HouseholdScreen({ t }: HouseholdScreenProps) {
         <LoadingState label={t.common.loading} />
       ) : isError || !household ? (
         <View style={styles.body}>
-          <ErrorState
+          <ErrorBanner
             message={t.common.errors.requestFailed}
             retryLabel={t.common.errors.retry}
             onRetry={() => void refetch()}

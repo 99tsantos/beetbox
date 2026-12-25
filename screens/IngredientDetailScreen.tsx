@@ -6,7 +6,7 @@ import { ApiError } from "../apis/client";
 import type { IngredientPrice } from "../apis/ingredients";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
-import ErrorState from "../components/ErrorState";
+import ErrorBanner from "../components/ErrorBanner";
 import LoadingState from "../components/LoadingState";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
@@ -242,7 +242,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         <View style={styles.backRow}>
           <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
-        <ErrorState
+        <ErrorBanner
           message={t.common.errors.requestFailed}
           retryLabel={t.common.errors.retry}
           onRetry={() => void refetch()}

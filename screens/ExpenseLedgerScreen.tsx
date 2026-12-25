@@ -6,7 +6,7 @@ import type { Expense } from "../apis/expenses";
 import type { Ingredient } from "../apis/ingredients";
 import type { Supermarket } from "../apis/types";
 import ConfirmDialog from "../components/ConfirmDialog";
-import ErrorState from "../components/ErrorState";
+import ErrorBanner from "../components/ErrorBanner";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import ScreenHeader from "../components/ScreenHeader";
 import SupermarketCombobox from "../components/SupermarketCombobox";
@@ -280,7 +280,7 @@ export default function ExpenseLedgerScreen({
               {monthLoading ? (
                 <Text style={styles.totalPending}>{t.common.loading}</Text>
               ) : monthError ? (
-                <ErrorState
+                <ErrorBanner
                   message={t.common.errors.requestFailed}
                   retryLabel={t.common.errors.retry}
                   onRetry={() => void refetchMonth()}
