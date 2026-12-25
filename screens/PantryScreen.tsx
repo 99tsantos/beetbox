@@ -58,7 +58,6 @@ export default function PantryScreen() {
   const {
     data: pantry,
     isLoading: pantryLoading,
-    isFetching: pantryFetching,
     error: pantryError,
     refetch: refetchPantry,
   } = usePantryQuery();
@@ -326,12 +325,7 @@ export default function PantryScreen() {
         ) : null}
 
         {pantryFailed && !loading ? (
-          <ErrorState
-            t={t}
-            error={pantryError}
-            onRetry={retryAll}
-            retrying={pantryFetching}
-          />
+          <ErrorState t={t} error={pantryError} onRetry={retryAll} />
         ) : (
           <IngredientList
             title={t.pantry.sectionTitle}

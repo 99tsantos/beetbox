@@ -1,8 +1,8 @@
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import type { TranslationDictionary } from "../i18n";
 import { loadErrorMessage } from "../lib/loadError";
-import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { makeStyles } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
 import Beet from "./mascots/Beet";
 
@@ -10,22 +10,15 @@ type ErrorStateProps = {
   t: TranslationDictionary;
   error: unknown;
   onRetry: () => void;
-  /** A retry is running: the button shows a spinner. */
-  retrying: boolean;
 };
 
 /**
  * Fills a screen or section whose data didn't load. When older data is still
- * on screen, use ErrorBanner above it instead.
+ * on screen, use ErrorBanner above it instead. Retrying puts the query back in
+ * its loading state, so the screen shows its spinner meanwhile.
  */
-export default function ErrorState({
-  t,
-  error,
-  onRetry,
-  retrying,
-}: ErrorStateProps) {
+export default function ErrorState({ t, error, onRetry }: ErrorStateProps) {
   const styles = useStyles();
-  const { color } = useTheme();
   return (
     <View style={styles.container}>
       <Beet pose="unplugged" />
@@ -34,17 +27,10 @@ export default function ErrorState({
       </Text>
       <Pressable
         onPress={onRetry}
-        disabled={retrying}
         accessibilityRole="button"
-        accessibilityLabel={t.common.errors.retry}
-        accessibilityState={{ busy: retrying, disabled: retrying }}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        {retrying ? (
-          <ActivityIndicator size="small" color={color.onFill} />
-        ) : (
-          <Text style={styles.buttonText}>{t.common.errors.retry}</Text>
-        )}
+        <Text style={styles.buttonText}>{t.common.errors.retry}</Text>
       </Pressable>
     </View>
   );

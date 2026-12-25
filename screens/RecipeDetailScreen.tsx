@@ -46,7 +46,6 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const {
     data: recipe,
     isLoading: loading,
-    isFetching,
     error,
     refetch,
   } = useRecipeQuery(recipeId);
@@ -129,12 +128,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         {notFound || !error ? (
           <Text style={styles.error}>{t.recipes.notFound}</Text>
         ) : (
-          <ErrorState
-            t={t}
-            error={error}
-            onRetry={() => void refetch()}
-            retrying={isFetching}
-          />
+          <ErrorState t={t} error={error} onRetry={() => void refetch()} />
         )}
       </View>
     );

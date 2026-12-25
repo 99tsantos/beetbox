@@ -64,7 +64,6 @@ export default function RecipesScreen({ t }: Props) {
   const {
     data: recipes,
     isLoading,
-    isFetching,
     error: recipesError,
     refetch: refetchRecipes,
   } = useRecipesQuery();
@@ -356,7 +355,6 @@ export default function RecipesScreen({ t }: Props) {
             t={t}
             error={recipesError}
             onRetry={() => void refetchRecipes()}
-            retrying={isFetching}
           />
         ) : recipeCards.length === 0 ? (
           <ScrollView

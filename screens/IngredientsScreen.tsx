@@ -85,7 +85,6 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   const {
     data: products,
     isLoading: loading,
-    isFetching,
     error,
     refetch,
   } = useIngredientsQuery();
@@ -300,12 +299,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       {loading ? (
         <LoadingState label={t.common.loading} />
       ) : error && !products ? (
-        <ErrorState
-          t={t}
-          error={error}
-          onRetry={() => void refetch()}
-          retrying={isFetching}
-        />
+        <ErrorState t={t} error={error} onRetry={() => void refetch()} />
       ) : (
         <SectionList
           sections={sections}

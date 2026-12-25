@@ -30,13 +30,7 @@ export default function HouseholdScreen({ t }: HouseholdScreenProps) {
   const styles = useStyles();
   const router = useRouter();
   const copy = t.settings.household;
-  const {
-    data: household,
-    isLoading,
-    isFetching,
-    error,
-    refetch,
-  } = useHouseholdQuery();
+  const { data: household, isLoading, error, refetch } = useHouseholdQuery();
   const createInviteMutation = useCreateInvite();
   const revokeInviteMutation = useRevokeInvite();
   const joinMutation = useJoinHousehold();
@@ -118,12 +112,7 @@ export default function HouseholdScreen({ t }: HouseholdScreenProps) {
         <LoadingState label={t.common.loading} />
       ) : !household ? (
         <View style={styles.body}>
-          <ErrorState
-            t={t}
-            error={error}
-            onRetry={() => void refetch()}
-            retrying={isFetching}
-          />
+          <ErrorState t={t} error={error} onRetry={() => void refetch()} />
         </View>
       ) : (
         <ScrollView

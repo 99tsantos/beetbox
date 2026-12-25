@@ -62,7 +62,6 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     data: prices,
     error: pricesError,
     isLoading,
-    isFetching,
     refetch,
   } = useIngredientPricesQuery(ingredientId);
   // Missing id in the URL, or a deleted / someone else's ingredient.
@@ -245,12 +244,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         <View style={styles.backRow}>
           <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
-        <ErrorState
-          t={t}
-          error={pricesError}
-          onRetry={() => void refetch()}
-          retrying={isFetching}
-        />
+        <ErrorState t={t} error={pricesError} onRetry={() => void refetch()} />
       </View>
     );
   }

@@ -66,7 +66,6 @@ export default function ShoppingListScreen({
   const {
     data: currentList,
     isLoading: listLoading,
-    isFetching: listFetching,
     error: listError,
     refetch: refetchList,
   } = useCurrentShoppingListQuery(t.shoppingList.defaultName);
@@ -464,7 +463,6 @@ export default function ShoppingListScreen({
             t={t}
             error={listError}
             onRetry={() => void refetchList()}
-            retrying={listFetching}
           />
         ) : (
           <IngredientList
