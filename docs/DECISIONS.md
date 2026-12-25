@@ -98,6 +98,7 @@ How to use this file:
 ## Engineering
 
 - **Errors reach the user.** A global `MutationCache.onError` toasts every failed mutation; mutations that show their own message set `meta: { handlesOwnError: true }`. [2026-11-30]
+- **Offline loads fail, they don't pause.** Queries run with `networkMode: "always"` (`lib/queryClient.ts`), because a paused query has no data and no error and looks like an empty list. `refetchOnReconnect` is set by hand, since that mode turns it off. [2026-12-25]
 - **Server error text is never shown raw.** Known statuses map to i18n keys at the call site, so es/pt users never see English server text. [2026-11-30]
 - **Every UI string exists in en, es and pt;** es/pt are typed against `en` so a missing key fails `tsc`. [2026-11-30]
 - **Tests use Jest** (chosen over Vitest for real-world practice). Pure logic first, no UI/DB tests at the start, no coverage targets. [2026-11-29]
