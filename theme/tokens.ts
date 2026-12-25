@@ -143,6 +143,28 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 };
 
 /**
+ * Beet & Herb and their props (components/mascots). Character colours, not UI
+ * roles, so they are the same in both schemes; loose lines around a mascot use
+ * `ink` instead, which does change.
+ */
+export const mascot = {
+  /** Eyes, mouths and the drawn edges of props. */
+  ink: herb,
+  /** The sticker outline, eye highlights and paper props. */
+  white,
+  beet: { body: beet, deep: "#8e0f3f", leaf: "#4f7d5a" },
+  herb: { body: "#6a9e72", deep: "#3d6a49" },
+  blush: "#f4a9c3",
+  tear: "#8fc6e0",
+  drool: "#d4ecf7",
+  /** The cardboard box Beet sleeps in. */
+  kraft: "#ecdcc2",
+  gold: "#f2cf5b",
+  /** The walls of the household house. */
+  wall: "#e4ebe5",
+} as const;
+
+/**
  * Schibsted Grotesk, loaded with expo-font from
  * @expo-google-fonts/schibsted-grotesk in app/_layout.tsx. React Native
  * needs one family name per weight; until the fonts load, the system font
