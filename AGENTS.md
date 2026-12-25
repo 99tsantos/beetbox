@@ -83,6 +83,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 
 ## Git
 
+- Where changes go, unless the user says otherwise: changes that only touch docs (`docs/`, README, AGENTS.md) are committed straight to `master`. Code changes go on a `feat/…`, `fix/…`, `chore/…` or `refactor/…` branch with a PR that is ready for review (not a draft). Don't ask which one; say which you picked.
 - Never add a `Co-Authored-By: Claude …` (or any other AI co-author/attribution) trailer to commit messages. Commits are authored by the user alone.
 - Never add a "Generated with Claude Code" line (or any other AI attribution) to pull request titles or descriptions.
 
