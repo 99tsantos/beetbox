@@ -18,6 +18,7 @@ export const en = {
     sortRecent: "Recently added",
     sortLastBought: "Last bought",
     groupToggle: "Show or hide {name}",
+    addProduct: "Add a product",
     addToList: "Add to list",
     addToPantry: "Add to pantry",
     addedToPantry: "Added to pantry",

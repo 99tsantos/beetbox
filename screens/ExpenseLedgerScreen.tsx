@@ -6,8 +6,10 @@ import type { Expense } from "../apis/expenses";
 import type { Ingredient } from "../apis/ingredients";
 import type { Supermarket } from "../apis/types";
 import ConfirmDialog from "../components/ConfirmDialog";
+import EmptyState from "../components/EmptyState";
 import ErrorBanner from "../components/ErrorBanner";
 import IngredientTypeahead from "../components/IngredientTypeahead";
+import Herb from "../components/mascots/Herb";
 import ScreenHeader from "../components/ScreenHeader";
 import SupermarketCombobox from "../components/SupermarketCombobox";
 import {
@@ -368,7 +370,10 @@ export default function ExpenseLedgerScreen({
             </View>
 
             {data && data.rows.length === 0 ? (
-              <Text style={styles.emptyMonth}>{t.expenses.emptyMonth}</Text>
+              <EmptyState
+                mascot={<Herb pose="coin" size={110} />}
+                message={t.expenses.emptyMonth}
+              />
             ) : null}
           </>
         }
@@ -500,12 +505,6 @@ const useStyles = makeStyles((color) => ({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     color: color.ink,
-  },
-  emptyMonth: {
-    ...text.caption,
-    color: color.inkMuted,
-    textAlign: "center",
-    paddingVertical: space.xl,
   },
   dayHeader: {
     ...text.label,

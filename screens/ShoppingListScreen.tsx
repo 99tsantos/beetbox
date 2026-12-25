@@ -1,13 +1,14 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { Pressable, Text, type TextInputInstance, View } from "react-native";
 
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
 import type { ShoppingListEntry } from "../apis/shoppingLists";
 import type { Supermarket } from "../apis/types";
 import ConfirmDialog from "../components/ConfirmDialog";
+import EmptyState from "../components/EmptyState";
 import EntryAmountEditor, {
   type EntryAmount,
 } from "../components/EntryAmountEditor";
@@ -18,6 +19,7 @@ import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import Herb from "../components/mascots/Herb";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "../components/PriceCaptureEditor";
@@ -74,6 +76,7 @@ export default function ShoppingListScreen({
   const shoppingListId = currentList?.id ?? null;
   const entries: ShoppingListEntry[] = currentList?.entries ?? [];
   const [searchText, setSearchText] = useState("");
+  const searchRef = useRef<TextInputInstance>(null);
   const [finishing, setFinishing] = useState(false);
   // The row sheet: its action list, or one of its editors.
   const [sheet, setSheet] = useState<{
@@ -407,6 +410,7 @@ export default function ShoppingListScreen({
           onChangeText={setSearchText}
           onCreate={openCreateSheet}
           context="shopping-list"
+          inputRef={searchRef}
           onSelect={handleAddIngredient}
           excludeIds={[]}
           statusMap={ingredientStatusMap}
@@ -467,7 +471,18 @@ export default function ShoppingListScreen({
             title={t.shoppingList.sectionTitle}
             items={entries}
             loading={loading}
-            emptyText={t.shoppingList.emptyState}
+            empty={
+              searchText.trim() ? null : (
+                <EmptyState
+                  mascot={<Herb pose="clipboard" />}
+                  message={t.shoppingList.emptyState}
+                  action={{
+                    label: t.products.addToList,
+                    onPress: () => searchRef.current?.focus(),
+                  }}
+                />
+              )
+            }
             renderItem={(entry) => {
               const name =
                 entry.ingredient?.name ?? t.common.ingredientFallback;

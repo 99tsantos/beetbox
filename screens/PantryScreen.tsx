@@ -1,11 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, Text, type TextInputInstance, View } from "react-native";
 
 import type { Ingredient } from "../apis/ingredients";
 import type { PantryEntry } from "../apis/pantry";
 import ConfirmDialog from "../components/ConfirmDialog";
+import EmptyState from "../components/EmptyState";
 import EntryAmountEditor, {
   type EntryAmount,
 } from "../components/EntryAmountEditor";
@@ -16,6 +17,7 @@ import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import Beet from "../components/mascots/Beet";
 import ScreenHeader from "../components/ScreenHeader";
 import StapleEditor, { type StapleSettings } from "../components/StapleEditor";
 import {
@@ -84,6 +86,7 @@ export default function PantryScreen() {
   const updateIngredientMutation = useUpdateIngredient();
   const addShoppingEntryMutation = useAddShoppingListEntry();
   const [searchText, setSearchText] = useState("");
+  const searchRef = useRef<TextInputInstance>(null);
   // The row sheet: its action list, or one of its editors.
   const [sheet, setSheet] = useState<{
     entryId: string;
@@ -295,6 +298,7 @@ export default function PantryScreen() {
           onChangeText={setSearchText}
           onCreate={openCreateSheet}
           context="pantry"
+          inputRef={searchRef}
           onSelect={handleAddIngredient}
           excludeIds={[]}
           statusMap={ingredientStatusMap}
@@ -333,7 +337,18 @@ export default function PantryScreen() {
             title={t.pantry.sectionTitle}
             items={entries}
             loading={loading}
-            emptyText={t.pantry.emptyState}
+            empty={
+              searchText.trim() ? null : (
+                <EmptyState
+                  mascot={<Beet pose="box" />}
+                  message={t.pantry.emptyState}
+                  action={{
+                    label: t.products.addToPantry,
+                    onPress: () => searchRef.current?.focus(),
+                  }}
+                />
+              )
+            }
             renderItem={(entry) => {
               const name =
                 entry.ingredient?.name ?? t.common.ingredientFallback;

@@ -5,17 +5,20 @@ import { useMemo, useState } from "react";
 import {
   FlatList,
   Pressable,
+  ScrollView,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
 import type { Recipe, RecipeIngredient } from "../apis/recipes";
+import EmptyState from "../components/EmptyState";
 import ErrorBanner from "../components/ErrorBanner";
 import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
+import Herb from "../components/mascots/Herb";
 import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import TintPill from "../components/TintPill";
 import { usePantryQuery } from "../hooks/queries/usePantry";
@@ -321,18 +324,21 @@ export default function RecipesScreen({ t }: Props) {
                 color={color.onBand}
               />
             </HeaderIconButton>
-            <Pressable
-              onPress={() => router.push("/recipes/new")}
-              accessibilityRole="button"
-              accessibilityLabel={t.recipes.createRecipe}
-              style={styles.addButton}
-            >
-              <MaterialCommunityIcons
-                name="plus"
-                size={24}
-                color={color.onAccent}
-              />
-            </Pressable>
+            {/* With no recipes, the empty state holds this action. */}
+            {recipes?.length !== 0 ? (
+              <Pressable
+                onPress={() => router.push("/recipes/new")}
+                accessibilityRole="button"
+                accessibilityLabel={t.recipes.createRecipe}
+                style={styles.addButton}
+              >
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={24}
+                  color={color.onAccent}
+                />
+              </Pressable>
+            ) : null}
           </>
         }
       />
@@ -353,14 +359,19 @@ export default function RecipesScreen({ t }: Props) {
             retrying={isFetching}
           />
         ) : recipeCards.length === 0 ? (
-          <View style={styles.emptyState}>
-            <MaterialCommunityIcons
-              name="book-open-variant"
-              size={48}
-              color={color.inkMuted}
+          <ScrollView
+            contentContainerStyle={styles.emptyContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <EmptyState
+              mascot={<Herb pose="emptyPlate" />}
+              message={t.recipes.emptyState}
+              action={{
+                label: t.recipes.createRecipe,
+                onPress: () => router.push("/recipes/new"),
+              }}
             />
-            <Text style={styles.emptyText}>{t.recipes.emptyState}</Text>
-          </View>
+          </ScrollView>
         ) : (
           <>
             <Text style={styles.sortCaption}>
@@ -506,6 +517,9 @@ const useStyles = makeStyles((color) => ({
   loading: {
     color: color.inkMuted,
     textAlign: "center",
+  },
+  emptyContent: {
+    flexGrow: 1,
   },
   emptyState: {
     flex: 1,

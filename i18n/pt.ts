@@ -20,6 +20,7 @@ export const pt: Dictionary = {
     sortRecent: "Adicionados recentemente",
     sortLastBought: "Última compra",
     groupToggle: "Mostrar ou ocultar {name}",
+    addProduct: "Adicionar um produto",
     addToList: "Adicionar à lista",
     addToPantry: "Adicionar à despensa",
     addedToPantry: "Adicionado à despensa",

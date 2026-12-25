@@ -6,9 +6,11 @@ import { ApiError } from "../apis/client";
 import type { IngredientPrice } from "../apis/ingredients";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
+import EmptyState from "../components/EmptyState";
 import ErrorBanner from "../components/ErrorBanner";
 import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
+import Beet from "../components/mascots/Beet";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "../components/PriceCaptureEditor";
@@ -281,7 +283,10 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
       <ProductStockButtons actions={stockActions} t={t} />
 
       {priceCount === 0 ? (
-        <Text style={styles.emptyText}>{t.ingredientHistory.emptyAll}</Text>
+        <EmptyState
+          mascot={<Beet pose="blankTag" size={110} />}
+          message={t.ingredientHistory.emptyAll}
+        />
       ) : null}
 
       {priceCount > 0 ? (

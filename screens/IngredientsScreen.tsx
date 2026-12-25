@@ -1,9 +1,17 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-import { Pressable, SectionList, Text, TextInput, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import {
+  Pressable,
+  SectionList,
+  Text,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from "react-native";
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
+import EmptyState from "../components/EmptyState";
 import EntrySheet from "../components/EntrySheet";
 import ErrorBanner from "../components/ErrorBanner";
 import ErrorState from "../components/ErrorState";
@@ -12,6 +20,7 @@ import IngredientModal, {
 } from "../components/IngredientModal";
 import InventoryEntryRow from "../components/InventoryEntryRow";
 import LoadingState from "../components/LoadingState";
+import Beet from "../components/mascots/Beet";
 import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
 import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import TintPill from "../components/TintPill";
@@ -96,6 +105,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   const [form, setForm] = useState<IngredientFormState>(emptyForm);
   const stockActions = useProductStockActions(selectedIngredientId, t);
   const [query, setQuery] = useState("");
+  const searchRef = useRef<TextInputInstance>(null);
   const [sort, setSort] = useState<ProductSort>("az");
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
   // Collapsed groups live only while the screen is mounted (by decision).
@@ -308,6 +318,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
             <View style={styles.controls}>
               <View style={styles.searchRow}>
                 <TextInput
+                  ref={searchRef}
                   value={query}
                   onChangeText={setQuery}
                   placeholder={t.products.searchPlaceholder}
@@ -350,7 +361,14 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
           }
           ListEmptyComponent={
             searching ? undefined : (
-              <Text style={styles.emptyText}>{t.products.empty}</Text>
+              <EmptyState
+                mascot={<Beet pose="magnifier" />}
+                message={t.products.empty}
+                action={{
+                  label: t.products.addProduct,
+                  onPress: () => searchRef.current?.focus(),
+                }}
+              />
             )
           }
           renderSectionHeader={({ section }) => (
@@ -536,11 +554,5 @@ const useStyles = makeStyles((color) => ({
   row: {
     borderBottomWidth: size.hairline,
     borderBottomColor: color.line,
-  },
-  emptyText: {
-    ...text.body,
-    color: color.inkMuted,
-    textAlign: "center",
-    paddingVertical: space.xl,
   },
 }));
