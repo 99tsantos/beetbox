@@ -11,7 +11,7 @@ How to use this file:
 ## Next up
 
 - [ ] **Products row content (Q8).** A provisional version is on screen (`27968df`: staple marker · "in pantry: 2 kg + 1x", newest price on the right, no age). Decide whether to keep it, trim it, or revert the commit.
-- [ ] **First run and mascots** (Features below). Household has landed, so this includes the household intro page.
+- [ ] **First run and mascots** (Features below). The mascots and the empty/error states are in; tip cards are next.
 - [ ] **Device test pass** (below). Several shipped features have only been checked on web.
 
 ## Features
@@ -60,16 +60,14 @@ Goal: put food the user actually wants in front of them at the two moments they 
 
 ### First run and mascots
 
-Rules in DECISIONS.md (Design system, First run). Work in this order; each step is usable on its own.
+Rules in DECISIONS.md (Design system, First run). Work in this order; each step is usable on its own. The poses for these steps are already drawn in `components/mascots/` (`BestBuds`: cheekToCheek, cart, highFive, home; `Herb`: standing, listDone, cooking; `Beet`: standing, peeking).
 
-- [ ] **Mascot components:** `<Beet>` and `<Herb>` in `components/` with `react-native-svg`, `face` (default, happy, love it, hungry, price shock, nothing yet, done) and `pose` props, the outline drawn as shapes. First-version poses: Beet standing / peeking / price tag; Herb standing / cart / clipboard / chef (pot); both as "best buds". Redraw from `.impeccable/mascot-sketches/`; colours from `theme/tokens.ts` (add character tokens there).
-- [ ] **Empty and error states:** build the `EmptyState` shared piece (one mascot, one line, ≤1 button) and use it for products, pantry, shopping list, recipes, an empty expenses month and a product with no prices. `ErrorState` gets Beet's price-shock face + retry. Search with no results stays plain text. All copy in en/es/pt.
 - [ ] **Tip cards + spotlights:** a one-time tip card per tab (Herb: Recipes, Shopping list, Expenses; Beet: Pantry, Products), and at most one spotlight per tab on its main action (dimmed screen except the target, works on web, falls back to a tip card when the target isn't on screen). Seen flags in AsyncStorage per user; "Replay intro & tips" in Settings.
 - [ ] **Intro + sign-in split:** three swipeable pages (Welcome: best buds + language switch; Plan: Herb with cart; Cook: Herb as chef, prices one secondary line) ending in Try the demo / Sign in; the form moves to its own screen. Intro-seen flag per device.
 - [ ] **Splash:** install `expo-splash-screen` (icon on `#203828`), hold it until session + fonts are ready, then the JS brand moment (best buds + `beetbox`, ≤1.2 s, cold start only, tap to skip, static under Reduce Motion) replacing the `ActivityIndicator` screen in `app/_layout.tsx`. After 3 s without a server answer it says "waking up the server…".
 - [ ] **Celebrations:** mascot toast with a small hop on "Finish trip" (Herb) and "Cooked it" (Beet).
 - [ ] **Idle peek:** sleepy mascot slides in after 5 min without a touch; once per app session, main tabs only (not forms, sheets, recipe detail, cook mode, intro); tap to dismiss.
-- [ ] **When Household ships:** a household intro page and the household pair pose.
+- [ ] **Household intro page** in the intro, with the pair at home (`<BestBuds pose="home" />`).
 - Later: full-screen celebration animations (e.g. Beet jumping out on Finish trip).
 
 ### Portfolio demo
@@ -109,7 +107,7 @@ Recruiters reach the app in one tap with no form.
 - [ ] **Index hygiene.** Redundant prefix indexes on `IngredientPrice` (`[ingredientId]` is covered by `[ingredientId, supermarketId, observedAt]`), `RecipeStep` and `RecipeIngredient` (covered by their unique keys); unused `Expense.spentAt` and `Category.type` indexes; missing indexes on `Expense.supermarketId` and `Expense.shoppingListId` (FK columns hit by deletes/SetNull). Run `prisma format` in the same pass.
 - [ ] **Design tokens adoption.** `theme/tokens.ts` has `text`, `space`, `radius` and `size`; many screens still use literal font sizes, radii and padding. Convert as files are touched.
 - [ ] **Standardize on `@/` imports.** Configured in `tsconfig.json`, used by the route files only; convert relative `../` imports.
-- [ ] **Shared UI pieces as screens need them:** `QuantityStepper`, `StatusIcon` (have/don't-have), `EmptyState` (specced under First run), `ScreenContainer`. Don't build them all up front.
+- [ ] **Shared UI pieces as screens need them:** `QuantityStepper`, `StatusIcon` (have/don't-have), `ScreenContainer`. Don't build them all up front.
 - [ ] **Drop CORS `credentials: true`** in `backend/src/server.ts`. Auth is a bearer header; credentials only matter for cookies. No-op today, a liability later.
 - [ ] **Document parent-scoped models in `schema.prisma`.** `IngredientPrice`, `CookLog`, `RecipeStep`, `RecipeIngredient`, `ShoppingListEntry` have no `householdId` and are always queried through their parent (the rule is in AGENTS.md); add the same comment to the schema.
 - [ ] **Document the Prisma 7 connection split.** `schema.prisma` has no `url` (it's in `prisma.config.ts` via `DIRECT_URL`), runtime reads `DATABASE_URL`; say which is which in the schema and `backend/.env.example`.
@@ -133,6 +131,8 @@ Recruiters reach the app in one tap with no form.
 
 Shipped but only checked on web. Delete a line once you've seen it work on the phone.
 
+- [ ] Mascots: white outline and text ("beetbox", "?", "z") look right on Android, light and dark
+- [ ] Empty screens: the button opens the keyboard on the search field and the mascot still fits
 - [ ] Product sheet: opens/closes with animation, keyboard doesn't cover fields
 - [ ] Price capture: on a list row, in the product sheet, on the product page
 - [ ] Price chart: ranges, €/kg toggle, promo markers, store table
