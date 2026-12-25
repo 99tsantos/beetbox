@@ -1,8 +1,8 @@
+import { useT } from "@/i18n/LanguageProvider";
 import ShoppingListScreen from "@/screens/ShoppingListScreen";
-import { useAppLanguage } from "../_layout";
 
 export default function ShoppingListRoute() {
-  const { t } = useAppLanguage();
+  const t = useT();
 
   return <ShoppingListScreen t={t} />;
 }

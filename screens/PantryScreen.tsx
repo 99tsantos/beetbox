@@ -35,13 +35,14 @@ import {
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
-import type { TranslationDictionary } from "../i18n";
+import { useT } from "../i18n/LanguageProvider";
 import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity, quantityStep } from "../lib/units";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
 
-export default function PantryScreen({ t }: { t: TranslationDictionary }) {
+export default function PantryScreen() {
+  const t = useT();
   const styles = useStyles();
   const { color } = useTheme();
   const queryClient = useQueryClient();
@@ -280,7 +281,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title={t.screenTitles.pantry} />
+      <ScreenHeader title={t.nav.pantry} />
       <View style={styles.body}>
         <IngredientTypeahead
           t={t}

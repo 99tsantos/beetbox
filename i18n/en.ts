@@ -8,14 +8,6 @@ export const en = {
     expenses: "Expenses",
     settings: "Settings",
   },
-  screenTitles: {
-    products: "Products",
-    shoppingList: "Shopping list",
-    pantry: "Pantry",
-    recipes: "Recipes",
-    expenses: "Expenses",
-    settings: "Settings",
-  },
   products: {
     searchPlaceholder: "Search products...",
     createNamed: 'Create "{name}"',
@@ -35,6 +27,10 @@ export const en = {
   settings: {
     title: "Settings",
     languageLabel: "Language",
+    languageSaveError:
+      "Couldn't save the language on this device. It resets next launch.",
+    currencySaveError:
+      "Couldn't save the currency on this device. It resets next launch.",
     currencyLabel: "Currency",
     appearanceLabel: "Appearance",
     appearanceSystem: "Same as system",

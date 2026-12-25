@@ -1,8 +1,8 @@
+import { useT } from "@/i18n/LanguageProvider";
 import ManageSupermarketsScreen from "@/screens/ManageSupermarketsScreen";
-import { useAppLanguage } from "../../_layout";
 
 export default function ManageSupermarketsRoute() {
-  const { t } = useAppLanguage();
+  const t = useT();
 
   return <ManageSupermarketsScreen t={t} />;
 }

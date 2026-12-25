@@ -318,7 +318,7 @@ export default function ShoppingListScreen({
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title={t.screenTitles.shoppingList}>
+      <ScreenHeader title={t.nav.shoppingList}>
         <View style={styles.storeRow}>
           <HeaderChip
             label={

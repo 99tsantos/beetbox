@@ -1,8 +1,8 @@
+import { useT } from "@/i18n/LanguageProvider";
 import ExpenseLedgerScreen from "@/screens/ExpenseLedgerScreen";
-import { useAppLanguage } from "../_layout";
 
 export default function ExpensesRoute() {
-  const { t } = useAppLanguage();
+  const t = useT();
 
   return <ExpenseLedgerScreen t={t} />;
 }

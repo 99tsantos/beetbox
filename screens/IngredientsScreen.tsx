@@ -261,7 +261,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   return (
     <View style={styles.container}>
       <ScreenHeader
-        title={t.screenTitles.products}
+        title={t.nav.products}
         trailing={
           <HeaderIconButton
             label={t.nav.settings}

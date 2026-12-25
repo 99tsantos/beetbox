@@ -1,9 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
+import { useT } from "@/i18n/LanguageProvider";
 import RecipeDetailScreen from "@/screens/RecipeDetailScreen";
-import { useAppLanguage } from "../../_layout";
 
 export default function RecipeDetailRoute() {
-  const { t } = useAppLanguage();
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   // Keyed by id: the route stays mounted, so screen state (a failed hero
