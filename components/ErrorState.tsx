@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text } from "react-native";
 
 import type { TranslationDictionary } from "../i18n";
 import { loadErrorMessage } from "../lib/loadError";
@@ -15,12 +15,17 @@ type ErrorStateProps = {
 /**
  * Fills a screen or section whose data didn't load. When older data is still
  * on screen, use ErrorBanner above it instead. Retrying puts the query back in
- * its loading state, so the screen shows its spinner meanwhile.
+ * its loading state, so the screen shows its spinner meanwhile. It scrolls when
+ * the screen is short, so its parent needs a bounded height (flex: 1).
  */
 export default function ErrorState({ t, error, onRetry }: ErrorStateProps) {
   const styles = useStyles();
   return (
-    <View style={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
       <Beet pose="unplugged" />
       <Text style={styles.message} accessibilityRole="alert">
         {loadErrorMessage(error, t)}
@@ -32,7 +37,7 @@ export default function ErrorState({ t, error, onRetry }: ErrorStateProps) {
       >
         <Text style={styles.buttonText}>{t.common.errors.retry}</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 

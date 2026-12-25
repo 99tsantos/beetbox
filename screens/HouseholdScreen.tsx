@@ -111,9 +111,7 @@ export default function HouseholdScreen({ t }: HouseholdScreenProps) {
       {isLoading ? (
         <LoadingState label={t.common.loading} />
       ) : !household ? (
-        <View style={styles.body}>
-          <ErrorState t={t} error={error} onRetry={() => void refetch()} />
-        </View>
+        <ErrorState t={t} error={error} onRetry={() => void refetch()} />
       ) : (
         <ScrollView
           contentContainerStyle={styles.body}
