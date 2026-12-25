@@ -13,6 +13,7 @@ import EntryAmountEditor, {
 } from "../components/EntryAmountEditor";
 import EntrySheet from "../components/EntrySheet";
 import ErrorBanner from "../components/ErrorBanner";
+import ErrorState from "../components/ErrorState";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
@@ -63,7 +64,8 @@ export default function ShoppingListScreen({
   const {
     data: currentList,
     isLoading: listLoading,
-    isError: listError,
+    isFetching: listFetching,
+    error: listError,
     refetch: refetchList,
   } = useCurrentShoppingListQuery(t.shoppingList.defaultName);
   const { data: estimate = null } = useShoppingListEstimate(
@@ -445,7 +447,7 @@ export default function ShoppingListScreen({
           }}
         />
 
-        {listError && !loading ? (
+        {listError && currentList && !loading ? (
           <ErrorBanner
             message={t.common.errors.requestFailed}
             retryLabel={t.common.errors.retry}
@@ -453,109 +455,121 @@ export default function ShoppingListScreen({
           />
         ) : null}
 
-        <IngredientList
-          title={t.shoppingList.sectionTitle}
-          items={entries}
-          loading={loading}
-          emptyText={t.shoppingList.emptyState}
-          renderItem={(entry) => {
-            const name = entry.ingredient?.name ?? t.common.ingredientFallback;
-            const candidate =
-              estimateRowsByEntryId.get(entry.id)?.candidate ?? null;
-            // "2 × €1.20" when the entry needs more than one pack.
-            const packText =
-              candidate && candidate.packCount > 1
-                ? `${candidate.packCount} × ${formatMoney(candidate.priceMinor, candidate.currency, t.locale)}`
-                : null;
-            const meta = [candidate?.supermarketName, packText, entry.note]
-              .filter(Boolean)
-              .join(" · ");
+        {listError && !currentList && !loading ? (
+          <ErrorState
+            t={t}
+            error={listError}
+            onRetry={() => void refetchList()}
+            retrying={listFetching}
+          />
+        ) : (
+          <IngredientList
+            title={t.shoppingList.sectionTitle}
+            items={entries}
+            loading={loading}
+            emptyText={t.shoppingList.emptyState}
+            renderItem={(entry) => {
+              const name =
+                entry.ingredient?.name ?? t.common.ingredientFallback;
+              const candidate =
+                estimateRowsByEntryId.get(entry.id)?.candidate ?? null;
+              // "2 × €1.20" when the entry needs more than one pack.
+              const packText =
+                candidate && candidate.packCount > 1
+                  ? `${candidate.packCount} × ${formatMoney(candidate.priceMinor, candidate.currency, t.locale)}`
+                  : null;
+              const meta = [candidate?.supermarketName, packText, entry.note]
+                .filter(Boolean)
+                .join(" · ");
 
-            return (
-              <InventoryEntryRow
-                name={name}
-                meta={meta}
-                checked={entry.checked}
-                onPress={() => setSheet({ entryId: entry.id, mode: "menu" })}
-                actionsLabel={t.common.rowActions.replace("{name}", name)}
-                leading={
-                  <Pressable
-                    onPress={() => handleToggleChecked(entry.id, entry.checked)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: entry.checked }}
-                    accessibilityLabel={name}
-                    hitSlop={11}
-                    style={[
-                      styles.checkButton,
-                      entry.checked && styles.checkButtonChecked,
-                    ]}
-                  >
-                    {entry.checked ? (
-                      <MaterialCommunityIcons
-                        name="check"
-                        size={18}
-                        color={color.onFill}
-                      />
-                    ) : null}
-                  </Pressable>
-                }
-                trailing={
-                  <>
+              return (
+                <InventoryEntryRow
+                  name={name}
+                  meta={meta}
+                  checked={entry.checked}
+                  onPress={() => setSheet({ entryId: entry.id, mode: "menu" })}
+                  actionsLabel={t.common.rowActions.replace("{name}", name)}
+                  leading={
                     <Pressable
                       onPress={() =>
-                        setSheet({ entryId: entry.id, mode: "amount" })
+                        handleToggleChecked(entry.id, entry.checked)
                       }
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t.common.editAmount}: ${quantityTextFor(entry)}`}
-                      hitSlop={space.sm}
-                      style={styles.quantityChip}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: entry.checked }}
+                      accessibilityLabel={name}
+                      hitSlop={11}
+                      style={[
+                        styles.checkButton,
+                        entry.checked && styles.checkButtonChecked,
+                      ]}
                     >
-                      <Text style={styles.quantityChipText}>
-                        {quantityTextFor(entry)}
-                      </Text>
-                    </Pressable>
-                    {candidate ? (
-                      <Pressable
-                        onPress={() =>
-                          setSheet({ entryId: entry.id, mode: "price" })
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t.shoppingList.logPrice}: ${formatMoney(candidate.lineTotalMinor, candidate.currency, t.locale)}`}
-                        hitSlop={space.md}
-                      >
-                        <Text style={styles.priceText}>
-                          {formatMoney(
-                            candidate.lineTotalMinor,
-                            candidate.currency,
-                            t.locale,
-                          )}
-                        </Text>
-                      </Pressable>
-                    ) : currency ? (
-                      <Pressable
-                        onPress={() =>
-                          setSheet({ entryId: entry.id, mode: "price" })
-                        }
-                        accessibilityRole="button"
-                        hitSlop={space.md}
-                        style={styles.addPriceButton}
-                      >
+                      {entry.checked ? (
                         <MaterialCommunityIcons
-                          name="plus"
-                          size={16}
-                          color={color.ink}
+                          name="check"
+                          size={18}
+                          color={color.onFill}
                         />
-                        <Text style={styles.addPriceText}>
-                          {t.common.addPrice}
+                      ) : null}
+                    </Pressable>
+                  }
+                  trailing={
+                    <>
+                      <Pressable
+                        onPress={() =>
+                          setSheet({ entryId: entry.id, mode: "amount" })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t.common.editAmount}: ${quantityTextFor(entry)}`}
+                        hitSlop={space.sm}
+                        style={styles.quantityChip}
+                      >
+                        <Text style={styles.quantityChipText}>
+                          {quantityTextFor(entry)}
                         </Text>
                       </Pressable>
-                    ) : null}
-                  </>
-                }
-              />
-            );
-          }}
-        />
+                      {candidate ? (
+                        <Pressable
+                          onPress={() =>
+                            setSheet({ entryId: entry.id, mode: "price" })
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t.shoppingList.logPrice}: ${formatMoney(candidate.lineTotalMinor, candidate.currency, t.locale)}`}
+                          hitSlop={space.md}
+                        >
+                          <Text style={styles.priceText}>
+                            {formatMoney(
+                              candidate.lineTotalMinor,
+                              candidate.currency,
+                              t.locale,
+                            )}
+                          </Text>
+                        </Pressable>
+                      ) : currency ? (
+                        <Pressable
+                          onPress={() =>
+                            setSheet({ entryId: entry.id, mode: "price" })
+                          }
+                          accessibilityRole="button"
+                          hitSlop={space.md}
+                          style={styles.addPriceButton}
+                        >
+                          <MaterialCommunityIcons
+                            name="plus"
+                            size={16}
+                            color={color.ink}
+                          />
+                          <Text style={styles.addPriceText}>
+                            {t.common.addPrice}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </>
+                  }
+                />
+              );
+            }}
+          />
+        )}
       </View>
 
       {sheetEntry ? (

@@ -5,6 +5,7 @@ import { ApiError } from "../apis/client";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
+import ErrorState from "../components/ErrorState";
 import FormInput from "../components/FormInput";
 import LoadingState from "../components/LoadingState";
 import ScreenHeader from "../components/ScreenHeader";
@@ -29,7 +30,13 @@ export default function HouseholdScreen({ t }: HouseholdScreenProps) {
   const styles = useStyles();
   const router = useRouter();
   const copy = t.settings.household;
-  const { data: household, isLoading, isError, refetch } = useHouseholdQuery();
+  const {
+    data: household,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+  } = useHouseholdQuery();
   const createInviteMutation = useCreateInvite();
   const revokeInviteMutation = useRevokeInvite();
   const joinMutation = useJoinHousehold();
@@ -109,12 +116,13 @@ export default function HouseholdScreen({ t }: HouseholdScreenProps) {
       />
       {isLoading ? (
         <LoadingState label={t.common.loading} />
-      ) : isError || !household ? (
+      ) : !household ? (
         <View style={styles.body}>
-          <ErrorBanner
-            message={t.common.errors.requestFailed}
-            retryLabel={t.common.errors.retry}
+          <ErrorState
+            t={t}
+            error={error}
             onRetry={() => void refetch()}
+            retrying={isFetching}
           />
         </View>
       ) : (
@@ -122,6 +130,13 @@ export default function HouseholdScreen({ t }: HouseholdScreenProps) {
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
         >
+          {error ? (
+            <ErrorBanner
+              message={t.common.errors.requestFailed}
+              retryLabel={t.common.errors.retry}
+              onRetry={() => void refetch()}
+            />
+          ) : null}
           <View style={styles.card}>
             <Text style={styles.label}>{copy.members}</Text>
             {household.members.map((member, index) => (

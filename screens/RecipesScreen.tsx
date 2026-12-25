@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import type { Recipe, RecipeIngredient } from "../apis/recipes";
 import ErrorBanner from "../components/ErrorBanner";
+import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
@@ -58,9 +59,10 @@ export default function RecipesScreen({ t }: Props) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const {
-    data: recipes = [],
+    data: recipes,
     isLoading,
-    isError: recipesError,
+    isFetching,
+    error: recipesError,
     refetch: refetchRecipes,
   } = useRecipesQuery();
   const { data: pantryEntries = [] } = usePantryQuery();
@@ -87,7 +89,7 @@ export default function RecipesScreen({ t }: Props) {
   );
 
   const recipeCards = useMemo(() => {
-    return recipes
+    return (recipes ?? [])
       .map((recipe) => {
         const recipeIngredients = recipe.ingredients ?? [];
         const total = recipeIngredients.length;
@@ -335,7 +337,7 @@ export default function RecipesScreen({ t }: Props) {
         }
       />
       <View style={styles.body}>
-        {recipesError ? (
+        {recipesError && recipes ? (
           <ErrorBanner
             message={t.common.errors.requestFailed}
             retryLabel={t.common.errors.retry}
@@ -343,7 +345,14 @@ export default function RecipesScreen({ t }: Props) {
           />
         ) : null}
 
-        {recipeCards.length === 0 ? (
+        {recipesError && !recipes ? (
+          <ErrorState
+            t={t}
+            error={recipesError}
+            onRetry={() => void refetchRecipes()}
+            retrying={isFetching}
+          />
+        ) : recipeCards.length === 0 ? (
           <View style={styles.emptyState}>
             <MaterialCommunityIcons
               name="book-open-variant"

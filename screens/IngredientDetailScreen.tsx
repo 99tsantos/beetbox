@@ -7,6 +7,7 @@ import type { IngredientPrice } from "../apis/ingredients";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
+import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
@@ -59,7 +60,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     data: prices,
     error: pricesError,
     isLoading,
-    isError,
+    isFetching,
     refetch,
   } = useIngredientPricesQuery(ingredientId);
   // Missing id in the URL, or a deleted / someone else's ingredient.
@@ -236,16 +237,17 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     );
   }
 
-  if (isError) {
+  if (pricesError && !prices) {
     return (
       <View style={styles.container}>
         <View style={styles.backRow}>
           <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
-        <ErrorBanner
-          message={t.common.errors.requestFailed}
-          retryLabel={t.common.errors.retry}
+        <ErrorState
+          t={t}
+          error={pricesError}
           onRetry={() => void refetch()}
+          retrying={isFetching}
         />
       </View>
     );
@@ -269,6 +271,13 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         </View>
       </View>
 
+      {pricesError ? (
+        <ErrorBanner
+          message={t.common.errors.requestFailed}
+          retryLabel={t.common.errors.retry}
+          onRetry={() => void refetch()}
+        />
+      ) : null}
       <ProductStockButtons actions={stockActions} t={t} />
 
       {priceCount === 0 ? (

@@ -6,6 +6,7 @@ import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
 import EntrySheet from "../components/EntrySheet";
 import ErrorBanner from "../components/ErrorBanner";
+import ErrorState from "../components/ErrorState";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
@@ -73,11 +74,13 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   const { color } = useTheme();
   const router = useRouter();
   const {
-    data: ingredients = [],
+    data: products,
     isLoading: loading,
-    isError,
+    isFetching,
+    error,
     refetch,
   } = useIngredientsQuery();
+  const ingredients = products ?? [];
   const { data: stats = [] } = useIngredientStatsQuery();
   const { data: pantry = [] } = usePantryQuery();
   const createIngredientMutation = useCreateIngredient();
@@ -276,7 +279,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
         }
       />
 
-      {isError && !loading ? (
+      {error && products ? (
         <ErrorBanner
           message={t.common.errors.requestFailed}
           retryLabel={t.common.errors.retry}
@@ -286,6 +289,13 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
       {loading ? (
         <LoadingState label={t.common.loading} />
+      ) : error && !products ? (
+        <ErrorState
+          t={t}
+          error={error}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+        />
       ) : (
         <SectionList
           sections={sections}

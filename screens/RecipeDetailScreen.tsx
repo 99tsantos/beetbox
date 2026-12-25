@@ -7,6 +7,7 @@ import { ApiError } from "../apis/client";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
+import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
@@ -45,6 +46,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const {
     data: recipe,
     isLoading: loading,
+    isFetching,
     error,
     refetch,
   } = useRecipeQuery(recipeId);
@@ -127,13 +129,12 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         {notFound || !error ? (
           <Text style={styles.error}>{t.recipes.notFound}</Text>
         ) : (
-          <View style={styles.errorWrap}>
-            <ErrorBanner
-              message={t.common.errors.requestFailed}
-              retryLabel={t.common.errors.retry}
-              onRetry={() => void refetch()}
-            />
-          </View>
+          <ErrorState
+            t={t}
+            error={error}
+            onRetry={() => void refetch()}
+            retrying={isFetching}
+          />
         )}
       </View>
     );
@@ -161,6 +162,15 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         <View style={styles.backRow}>
           <BackButton fallbackHref="/recipes" label={t.common.back} />
         </View>
+        {error && !notFound ? (
+          <View style={styles.errorWrap}>
+            <ErrorBanner
+              message={t.common.errors.requestFailed}
+              retryLabel={t.common.errors.retry}
+              onRetry={() => void refetch()}
+            />
+          </View>
+        ) : null}
         {/* Hero Image */}
         <View style={styles.hero}>
           {recipe.imageUrl && recipe.imageUrl !== failedImageUrl ? (
@@ -417,6 +427,9 @@ const useStyles = makeStyles((color) => ({
   content: {
     paddingBottom: space.xl,
   },
+  errorWrap: {
+    paddingHorizontal: space.lg,
+  },
   backRow: {
     paddingHorizontal: space.lg,
     paddingTop: space.md,
@@ -616,8 +629,5 @@ const useStyles = makeStyles((color) => ({
     textAlign: "center",
     marginTop: space.xxl,
     color: color.inkMuted,
-  },
-  errorWrap: {
-    paddingHorizontal: space.lg,
   },
 }));
