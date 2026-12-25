@@ -146,9 +146,6 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const missingRows = recipe.ingredients.filter(
     (ri) => !ingredientStatusMap[ri.ingredientId]?.inPantry,
   );
-  const missingIngredients = missingRows.map(
-    (ri) => ri.ingredient?.name ?? t.common.ingredientFallback,
-  );
   const candidates = recipe.ingredients.filter((ri) => {
     const status = ingredientStatusMap[ri.ingredientId];
     return !status?.inPantry && !status?.inShoppingList;
@@ -247,41 +244,37 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
           {/* Ingredients */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <View style={styles.matchRow}>
-                <Text style={styles.sectionTitle}>
-                  {t.recipes.matchStatus
-                    .replace("{matched}", String(matchedIngredients))
-                    .replace("{total}", String(recipe.ingredients.length))}
-                </Text>
-                {missingRows.length > 0 && (
-                  <Pressable
-                    onPress={() => setMissingModalOpen(true)}
-                    accessibilityRole="button"
-                    hitSlop={{
-                      top: 13,
-                      bottom: 13,
-                      left: space.sm,
-                      right: space.sm,
-                    }}
-                    style={styles.whatsMissingButton}
-                  >
-                    <Text style={styles.whatsMissingText}>
-                      {t.recipes.whatsMissing}
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
-              {missingIngredients.length > 0 && (
-                <Text style={styles.missingText}>
-                  {t.recipes.missingPrefix}
-                  {missingIngredients.join(", ")}
-                </Text>
-              )}
-              {matchedIngredients === recipe.ingredients.length &&
-                recipe.ingredients.length > 0 && (
+              <Text style={styles.sectionTitle}>{t.recipes.ingredients}</Text>
+              {recipe.ingredients.length > 0 &&
+                (missingRows.length === 0 ? (
                   <Text style={styles.canMakeText}>{t.recipes.canMake}</Text>
-                )}
+                ) : (
+                  <Text style={styles.matchText}>
+                    {t.recipes.inPantryCount
+                      .replace("{matched}", String(matchedIngredients))
+                      .replace("{total}", String(recipe.ingredients.length))}
+                  </Text>
+                ))}
             </View>
+            {candidates.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setMissingModalOpen(true)}
+                style={[styles.actionButtonSecondary, styles.addMissingButton]}
+              >
+                <MaterialCommunityIcons
+                  name="cart-plus"
+                  size={20}
+                  color={color.ink}
+                />
+                <Text style={styles.actionButtonTextSecondary}>
+                  {t.recipes.addMissingCount.replace(
+                    "{count}",
+                    String(candidates.length),
+                  )}
+                </Text>
+              </Pressable>
+            )}
             <View style={styles.ingredientsList}>
               {recipe.ingredients.length === 0 ? (
                 <Text style={styles.noSteps}>{t.recipes.noIngredients}</Text>
@@ -293,10 +286,17 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                     { qb: t.units.qb, times: t.units.times },
                   );
                   const noteText = ri.note ? ` · ${ri.note}` : "";
+                  const status = ingredientStatusMap[ri.ingredientId];
+                  const missing = !status?.inPantry;
                   return (
                     <View key={ri.id} style={styles.ingredientRow}>
                       <View style={styles.ingredientInfo}>
-                        <Text style={styles.ingredientName}>
+                        <Text
+                          style={[
+                            styles.ingredientName,
+                            missing && styles.ingredientNameMissing,
+                          ]}
+                        >
                           {ri.ingredient?.name ?? t.common.ingredientFallback}
                         </Text>
                         <Text style={styles.ingredientQuantity}>
@@ -304,6 +304,15 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                           {noteText}
                         </Text>
                       </View>
+                      {missing && (
+                        <TintPill
+                          label={
+                            status?.inShoppingList
+                              ? t.recipes.onListTag
+                              : t.recipes.missingTag
+                          }
+                        />
+                      )}
                     </View>
                   );
                 })
@@ -330,24 +339,16 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
 
           {/* Actions */}
           <View style={styles.actions}>
-            {candidates.length > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setMissingModalOpen(true)}
-                style={styles.actionButton}
-              >
-                <Text style={styles.actionButtonText}>
-                  {t.recipes.addMissing}
-                </Text>
-              </Pressable>
-            )}
             <Pressable
               accessibilityRole="button"
               onPress={handleLogCook}
-              style={styles.actionButtonSecondary}
+              style={({ pressed }) => [
+                styles.actionButtonPrimary,
+                pressed && styles.actionButtonPrimaryPressed,
+              ]}
               disabled={logCookMutation.isPending}
             >
-              <Text style={styles.actionButtonTextSecondary}>
+              <Text style={styles.actionButtonTextPrimary}>
                 {logCookMutation.isPending
                   ? t.common.saving
                   : t.recipes.cookedIt}
@@ -473,7 +474,8 @@ const useStyles = makeStyles((color) => ({
   },
   sectionHeader: {
     flexDirection: "row",
-    alignItems: "center",
+    justifyContent: "space-between",
+    alignItems: "baseline",
     flexWrap: "wrap",
     gap: space.sm,
     marginBottom: space.md,
@@ -482,26 +484,16 @@ const useStyles = makeStyles((color) => ({
     ...text.heading,
     color: color.ink,
   },
-  missingText: {
-    ...text.label,
-    color: color.ink,
+  matchText: {
+    ...text.caption,
+    color: color.inkMuted,
   },
-  matchRow: {
+  addMissingButton: {
+    flex: 0,
     flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    rowGap: space.xs,
-    columnGap: space.sm,
-  },
-  // A text link, not a button: it lines up with the ingredient count.
-  whatsMissingButton: {
-    alignSelf: "flex-start",
-  },
-  whatsMissingText: {
-    ...text.label,
-    color: color.ink,
-    textDecorationLine: "underline",
+    justifyContent: "center",
+    gap: space.sm,
+    marginBottom: space.sm,
   },
   canMakeText: {
     ...text.label,
@@ -531,6 +523,9 @@ const useStyles = makeStyles((color) => ({
   ingredientName: {
     ...text.body,
     color: color.ink,
+  },
+  ingredientNameMissing: {
+    color: color.inkMuted,
   },
   ingredientQuantity: {
     ...text.caption,
@@ -568,15 +563,23 @@ const useStyles = makeStyles((color) => ({
     gap: space.md,
     marginTop: space.sm,
   },
-  actionButton: {
+  // "Cooked it": the one solid beet action on this screen. Same border width
+  // as the outline buttons so the row heights match.
+  actionButtonPrimary: {
     flex: 1,
     minWidth: 140,
     paddingVertical: space.md,
     borderRadius: radius.md,
     backgroundColor: color.accent,
     alignItems: "center",
+    borderWidth: size.border,
+    borderColor: color.accent,
   },
-  actionButtonText: {
+  actionButtonPrimaryPressed: {
+    backgroundColor: color.accentPressed,
+    borderColor: color.accentPressed,
+  },
+  actionButtonTextPrimary: {
     ...text.button,
     color: color.onAccent,
   },
