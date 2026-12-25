@@ -80,8 +80,9 @@ How to use this file:
 - **Two strengths of beet:** solid only for the one main action per screen, price drops and errors; tint (`accentTint` + `accentText`) for decoration such as counts, pills and markers, never for something you press. [2026-12-06]
 - **Mascots Beet & Herb:** cartoon sticker style (white outline, big anime eyes, blush), one character per screen, never on screens where you type or scan a list. The app icon is "Peekaboo + secret Herb"; its SVG sources live in `assets/brand/` and the PNGs in `assets/` are exported from them. [2026-12-08]
 - **Where mascots may appear:** splash, intro, tip cards, empty states (only while the list is empty), celebrations, toasts and the waking-up screen. Never on sign-in, other forms or next to list rows; search with no results stays plain text. Every mascot state is one mascot, one line, at most one button. [2026-12-09]
-- **Who goes where:** Herb (the chef and planner) on Recipes, Shopping list, Expenses and the Plan/Cook intro pages; Beet (the eater) on Pantry, Products, the error state (price-shock face) and the "Cooked it" celebration; both on splash and the Welcome page. [2026-12-09]
-- **Mascots are code, not images:** `<Beet>` and `<Herb>` `react-native-svg` components with `face` and `pose` props; the sticker outline is drawn as shapes (react-native-svg has no filters); motion uses Reanimated and respects Reduce Motion. [2026-12-09]
+- **Who goes where:** Herb (the chef and planner) on Recipes, Shopping list, Expenses and the Plan/Cook intro pages; Beet (the eater) on Pantry, Products, the error state (teary face, unplugged cable; the shock face is for prices) and the "Cooked it" celebration; both on splash and the Welcome page. [2026-12-25]
+- **Mascots are code, not images:** `<Beet>` and `<Herb>` `react-native-svg` components with `face` and `pose` props; the sticker outline is the same shapes drawn first as a white silhouette (`Sticker` in `components/mascots/shapes.tsx`), because react-native-svg doesn't implement the outline filter; motion uses Reanimated and respects Reduce Motion. Drawings carry no currency sign. [2026-12-25]
+- **Nothing to show vs. stale:** a failed load with no data fills the screen (`ErrorState`, with Beet); a failed refresh over existing data only adds `ErrorBanner` above it. An error is never shown together with an empty state. On an empty screen that has a search field, the button focuses it. [2026-12-25]
 - **Names in every language:** `beetbox`, Beet and Herb are never translated; all other copy exists in en, es and pt. [2026-12-09]
 
 ## First run
@@ -97,6 +98,7 @@ How to use this file:
 ## Engineering
 
 - **Errors reach the user.** A global `MutationCache.onError` toasts every failed mutation; mutations that show their own message set `meta: { handlesOwnError: true }`. [2026-11-30]
+- **Offline loads fail, they don't pause.** Queries run with `networkMode: "always"` (`lib/queryClient.ts`), because a paused query has no data and no error and looks like an empty list. `refetchOnReconnect` is set by hand, since that mode turns it off. [2026-12-25]
 - **Server error text is never shown raw.** Known statuses map to i18n keys at the call site, so es/pt users never see English server text. [2026-11-30]
 - **Every UI string exists in en, es and pt;** es/pt are typed against `en` so a missing key fails `tsc`. [2026-11-30]
 - **Tests use Jest** (chosen over Vitest for real-world practice). Pure logic first, no UI/DB tests at the start, no coverage targets. [2026-11-29]

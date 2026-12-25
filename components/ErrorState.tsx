@@ -1,64 +1,73 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text } from "react-native";
 
+import type { TranslationDictionary } from "../i18n";
+import { loadErrorMessage } from "../lib/loadError";
 import { makeStyles } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
+import Beet from "./mascots/Beet";
 
 type ErrorStateProps = {
-  message: string;
-  retryLabel: string;
+  t: TranslationDictionary;
+  error: unknown;
   onRetry: () => void;
 };
 
 /**
- * Inline "request failed" box with a retry button. Deliberately dumb: the
- * caller decides when to show it and what retry does (usually a query refetch).
+ * Fills a screen or section whose data didn't load. When older data is still
+ * on screen, use ErrorBanner above it instead. Retrying puts the query back in
+ * its loading state, so the screen shows its spinner meanwhile. It scrolls when
+ * the screen is short, so its parent needs a bounded height (flex: 1).
  */
-export default function ErrorState({
-  message,
-  retryLabel,
-  onRetry,
-}: ErrorStateProps) {
+export default function ErrorState({ t, error, onRetry }: ErrorStateProps) {
   const styles = useStyles();
   return (
-    <View style={styles.errorBox}>
-      <Text style={styles.errorText}>{message}</Text>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <Beet pose="unplugged" />
+      <Text style={styles.message} accessibilityRole="alert">
+        {loadErrorMessage(error, t)}
+      </Text>
       <Pressable
-        accessibilityRole="button"
         onPress={onRetry}
-        style={styles.retryButton}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <Text style={styles.retryButtonText}>{retryLabel}</Text>
+        <Text style={styles.buttonText}>{t.common.errors.retry}</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
 const useStyles = makeStyles((color) => ({
-  errorBox: {
-    backgroundColor: color.ground,
-    borderRadius: radius.md,
-    borderWidth: size.hairline,
-    borderColor: color.line,
-    padding: space.md,
-    marginBottom: space.md,
-    flexDirection: "row",
+  container: {
+    flexGrow: 1,
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
+    gap: space.lg,
+    padding: space.lg,
   },
-  errorText: {
-    ...text.label,
-    color: color.danger,
-    flex: 1,
-    marginRight: space.md,
+  message: {
+    ...text.bodyStrong,
+    color: color.ink,
+    textAlign: "center",
   },
-  retryButton: {
-    backgroundColor: color.fill,
+  button: {
+    minHeight: size.touch,
+    minWidth: 120,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: space.xl,
     borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    backgroundColor: color.fill,
   },
-  retryButtonText: {
-    ...text.label,
+  pressed: {
+    backgroundColor: color.fillPressed,
+  },
+  buttonText: {
+    ...text.button,
     color: color.onFill,
   },
 }));

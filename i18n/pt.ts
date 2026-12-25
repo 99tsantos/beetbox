@@ -5,7 +5,7 @@ export const pt: Dictionary = {
     products: "Produtos",
     shoppingList: "Lista de compras",
     shoppingListShort: "Lista",
-    pantry: "Dispensa",
+    pantry: "Despensa",
     recipes: "Receitas",
     expenses: "Despesas",
     settings: "Definições",
@@ -20,11 +20,12 @@ export const pt: Dictionary = {
     sortRecent: "Adicionados recentemente",
     sortLastBought: "Última compra",
     groupToggle: "Mostrar ou ocultar {name}",
+    addProduct: "Adicionar um produto",
     addToList: "Adicionar à lista",
     addToPantry: "Adicionar à despensa",
     addedToPantry: "Adicionado à despensa",
     // Provisional row marker (Q8): keep or drop after living with it.
-    inPantryQty: "Na dispensa: {qty}",
+    inPantryQty: "Na despensa: {qty}",
   },
   settings: {
     title: "Definições",
@@ -118,7 +119,7 @@ export const pt: Dictionary = {
     nonFoodHint: 'O que faz "Não alimentar"?',
     nonFoodTitle: "Categorias não alimentares",
     nonFoodExplanation:
-      "Os produtos de uma categoria não alimentar (sacos do lixo, detergente…) continuam na sua lista, dispensa, preços e despesas. Só ficam fora da pesquisa de ingredientes das receitas.",
+      "Os produtos de uma categoria não alimentar (sacos do lixo, detergente…) continuam na sua lista, despensa, preços e despesas. Só ficam fora da pesquisa de ingredientes das receitas.",
   },
   manageSupermarkets: {
     title: "Gerir supermercados",
@@ -192,7 +193,7 @@ export const pt: Dictionary = {
     finishList: "Terminar",
     finishing: "A terminar...",
     alreadyInPantryConfirm:
-      "{name} já está na sua dispensa. Adicionar mesmo assim?",
+      "{name} já está na sua despensa. Adicionar mesmo assim?",
     addAnyway: "Adicionar mesmo assim",
     addedToast: "Adicionado à lista",
     storeChipPlaceholder: "Que loja?",
@@ -238,9 +239,9 @@ export const pt: Dictionary = {
     priceDeleted: "Preço eliminado",
   },
   pantry: {
-    sectionTitle: "Na minha dispensa",
-    emptyState: "A sua dispensa está vazia.",
-    alreadyInPantry: "Na dispensa",
+    sectionTitle: "Na minha despensa",
+    emptyState: "A sua despensa está vazia.",
+    alreadyInPantry: "Na despensa",
     staple: "Básico",
     stapleSettings: "Definições de básico",
     stapleFloor: "Recomprar abaixo de",
@@ -251,7 +252,7 @@ export const pt: Dictionary = {
     sectionTitle: "As minhas receitas",
     emptyState: "Nenhuma receita ainda. Crie uma para começar!",
     matchStatus: "{matched}/{total} ingredientes",
-    inPantryCount: "{matched} de {total} na dispensa",
+    inPantryCount: "{matched} de {total} na despensa",
     missingTag: "em falta",
     onListTag: "na lista",
     missingCount: "{count} em falta",

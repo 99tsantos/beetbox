@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 import {
   Pressable,
   type StyleProp,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
   type ViewStyle,
 } from "react-native";
@@ -36,6 +37,8 @@ type IngredientTypeaheadProps = {
   statusMap?: IngredientStatusMap;
   context?: TypeaheadContext;
   style?: StyleProp<ViewStyle>;
+  /** Lets the screen focus the search field. */
+  inputRef?: RefObject<TextInputInstance | null>;
 };
 
 export default function IngredientTypeahead({
@@ -51,6 +54,7 @@ export default function IngredientTypeahead({
   statusMap = {},
   context = "pantry",
   style,
+  inputRef,
 }: IngredientTypeaheadProps) {
   const styles = useStyles();
   const { color } = useTheme();
@@ -119,6 +123,7 @@ export default function IngredientTypeahead({
   return (
     <View style={[styles.searchCard, style]}>
       <TextInput
+        ref={inputRef}
         value={value}
         onChangeText={onChangeText}
         placeholder={

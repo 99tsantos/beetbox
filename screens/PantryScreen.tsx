@@ -1,20 +1,23 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, Text, type TextInputInstance, View } from "react-native";
 
 import type { Ingredient } from "../apis/ingredients";
 import type { PantryEntry } from "../apis/pantry";
 import ConfirmDialog from "../components/ConfirmDialog";
+import EmptyState from "../components/EmptyState";
 import EntryAmountEditor, {
   type EntryAmount,
 } from "../components/EntryAmountEditor";
 import EntrySheet from "../components/EntrySheet";
+import ErrorBanner from "../components/ErrorBanner";
 import ErrorState from "../components/ErrorState";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import Beet from "../components/mascots/Beet";
 import ScreenHeader from "../components/ScreenHeader";
 import StapleEditor, { type StapleSettings } from "../components/StapleEditor";
 import {
@@ -36,6 +39,7 @@ import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import { useT } from "../i18n/LanguageProvider";
+import { focusInput } from "../lib/focusInput";
 import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity, quantityStep } from "../lib/units";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
@@ -53,9 +57,9 @@ export default function PantryScreen() {
     refetch: refetchIngredients,
   } = useIngredientsQuery();
   const {
-    data: entries = [],
+    data: pantry,
     isLoading: pantryLoading,
-    isError: pantryError,
+    error: pantryError,
     refetch: refetchPantry,
   } = usePantryQuery();
   const {
@@ -64,10 +68,13 @@ export default function PantryScreen() {
     isError: listError,
     refetch: refetchList,
   } = useCurrentShoppingListQuery(t.shoppingList.defaultName);
+  const entries = pantry ?? [];
   const shoppingListId = currentList?.id ?? null;
   const shoppingListEntries = currentList?.entries ?? [];
   const loading = ingredientsLoading || pantryLoading || listLoading;
-  const hasError = ingredientsError || pantryError || listError;
+  const hasError = ingredientsError || pantryError !== null || listError;
+  // Nothing to show: the error takes the list's place.
+  const pantryFailed = pantryError !== null && !pantry;
   const retryAll = () => {
     void refetchIngredients();
     void refetchPantry();
@@ -79,6 +86,7 @@ export default function PantryScreen() {
   const updateIngredientMutation = useUpdateIngredient();
   const addShoppingEntryMutation = useAddShoppingListEntry();
   const [searchText, setSearchText] = useState("");
+  const searchRef = useRef<TextInputInstance>(null);
   // The row sheet: its action list, or one of its editors.
   const [sheet, setSheet] = useState<{
     entryId: string;
@@ -290,6 +298,7 @@ export default function PantryScreen() {
           onChangeText={setSearchText}
           onCreate={openCreateSheet}
           context="pantry"
+          inputRef={searchRef}
           onSelect={handleAddIngredient}
           excludeIds={[]}
           statusMap={ingredientStatusMap}
@@ -308,97 +317,115 @@ export default function PantryScreen() {
           t={t}
         />
 
-        {hasError && !loading ? (
-          <ErrorState
+        {hasError && !pantryFailed && !loading ? (
+          <ErrorBanner
             message={t.common.errors.requestFailed}
             retryLabel={t.common.errors.retry}
             onRetry={retryAll}
           />
         ) : null}
 
-        <IngredientList
-          title={t.pantry.sectionTitle}
-          items={entries}
-          loading={loading}
-          emptyText={t.pantry.emptyState}
-          renderItem={(entry) => {
-            const name = entry.ingredient?.name ?? t.common.ingredientFallback;
-            const quantityText = quantityTextFor(entry);
-            const categoryText =
-              entry.ingredient?.categoryRef?.name ??
-              entry.ingredient?.category ??
-              t.common.uncategorized;
-            const meta = [
-              categoryText,
-              entry.ingredient?.isStaple ? t.pantry.staple : null,
-              entry.note,
-            ]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <InventoryEntryRow
-                name={name}
-                meta={meta}
-                onPress={() => setSheet({ entryId: entry.id, mode: "menu" })}
-                actionsLabel={t.common.rowActions.replace("{name}", name)}
-                trailing={
-                  entry.quantity != null ? (
-                    <View style={styles.stepper}>
-                      <Pressable
-                        onPress={() => handleAdjustQuantity(entry, -1)}
-                        disabled={steppingIds.has(entry.id)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`− ${name}`}
-                        style={styles.stepperButton}
-                      >
-                        <MaterialCommunityIcons
-                          name="minus"
-                          size={18}
-                          color={color.ink}
-                        />
-                      </Pressable>
+        {pantryFailed && !loading ? (
+          <ErrorState t={t} error={pantryError} onRetry={retryAll} />
+        ) : (
+          <IngredientList
+            title={t.pantry.sectionTitle}
+            items={entries}
+            loading={loading}
+            empty={
+              searchText.trim() ? null : (
+                <EmptyState
+                  mascot={<Beet pose="box" />}
+                  message={t.pantry.emptyState}
+                  action={{
+                    label: t.products.addToPantry,
+                    onPress: () => focusInput(searchRef),
+                  }}
+                />
+              )
+            }
+            renderItem={(entry) => {
+              const name =
+                entry.ingredient?.name ?? t.common.ingredientFallback;
+              const quantityText = quantityTextFor(entry);
+              const categoryText =
+                entry.ingredient?.categoryRef?.name ??
+                entry.ingredient?.category ??
+                t.common.uncategorized;
+              const meta = [
+                categoryText,
+                entry.ingredient?.isStaple ? t.pantry.staple : null,
+                entry.note,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <InventoryEntryRow
+                  name={name}
+                  meta={meta}
+                  onPress={() => setSheet({ entryId: entry.id, mode: "menu" })}
+                  actionsLabel={t.common.rowActions.replace("{name}", name)}
+                  trailing={
+                    entry.quantity != null ? (
+                      <View style={styles.stepper}>
+                        <Pressable
+                          onPress={() => handleAdjustQuantity(entry, -1)}
+                          disabled={steppingIds.has(entry.id)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`− ${name}`}
+                          style={styles.stepperButton}
+                        >
+                          <MaterialCommunityIcons
+                            name="minus"
+                            size={18}
+                            color={color.ink}
+                          />
+                        </Pressable>
+                        <Pressable
+                          onPress={() =>
+                            setSheet({ entryId: entry.id, mode: "amount" })
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t.common.editAmount}: ${quantityText}`}
+                        >
+                          <Text style={styles.stepperValue}>
+                            {quantityText}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => handleAdjustQuantity(entry, 1)}
+                          disabled={steppingIds.has(entry.id)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`+ ${name}`}
+                          style={styles.stepperButton}
+                        >
+                          <MaterialCommunityIcons
+                            name="plus"
+                            size={18}
+                            color={color.ink}
+                          />
+                        </Pressable>
+                      </View>
+                    ) : (
                       <Pressable
                         onPress={() =>
                           setSheet({ entryId: entry.id, mode: "amount" })
                         }
                         accessibilityRole="button"
-                        accessibilityLabel={`${t.common.editAmount}: ${quantityText}`}
+                        hitSlop={space.sm}
+                        style={styles.untrackedChip}
                       >
-                        <Text style={styles.stepperValue}>{quantityText}</Text>
+                        <Text style={styles.untrackedChipText}>
+                          {t.units.untracked}
+                        </Text>
                       </Pressable>
-                      <Pressable
-                        onPress={() => handleAdjustQuantity(entry, 1)}
-                        disabled={steppingIds.has(entry.id)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`+ ${name}`}
-                        style={styles.stepperButton}
-                      >
-                        <MaterialCommunityIcons
-                          name="plus"
-                          size={18}
-                          color={color.ink}
-                        />
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <Pressable
-                      onPress={() =>
-                        setSheet({ entryId: entry.id, mode: "amount" })
-                      }
-                      accessibilityRole="button"
-                      hitSlop={space.sm}
-                      style={styles.untrackedChip}
-                    >
-                      <Text style={styles.untrackedChipText}>
-                        {t.units.untracked}
-                      </Text>
-                    </Pressable>
-                  )
-                }
-              />
-            );
-          }}
-        />
+                    )
+                  }
+                />
+              );
+            }}
+          />
+        )}
 
         {sheetEntry ? (
           <EntrySheet

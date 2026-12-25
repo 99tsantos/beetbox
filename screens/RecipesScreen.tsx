@@ -5,16 +5,20 @@ import { useMemo, useState } from "react";
 import {
   FlatList,
   Pressable,
+  ScrollView,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
 import type { Recipe, RecipeIngredient } from "../apis/recipes";
+import EmptyState from "../components/EmptyState";
+import ErrorBanner from "../components/ErrorBanner";
 import ErrorState from "../components/ErrorState";
 import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
+import Herb from "../components/mascots/Herb";
 import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import TintPill from "../components/TintPill";
 import { usePantryQuery } from "../hooks/queries/usePantry";
@@ -58,9 +62,9 @@ export default function RecipesScreen({ t }: Props) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const {
-    data: recipes = [],
+    data: recipes,
     isLoading,
-    isError: recipesError,
+    error: recipesError,
     refetch: refetchRecipes,
   } = useRecipesQuery();
   const { data: pantryEntries = [] } = usePantryQuery();
@@ -87,7 +91,7 @@ export default function RecipesScreen({ t }: Props) {
   );
 
   const recipeCards = useMemo(() => {
-    return recipes
+    return (recipes ?? [])
       .map((recipe) => {
         const recipeIngredients = recipe.ingredients ?? [];
         const total = recipeIngredients.length;
@@ -319,39 +323,53 @@ export default function RecipesScreen({ t }: Props) {
                 color={color.onBand}
               />
             </HeaderIconButton>
-            <Pressable
-              onPress={() => router.push("/recipes/new")}
-              accessibilityRole="button"
-              accessibilityLabel={t.recipes.createRecipe}
-              style={styles.addButton}
-            >
-              <MaterialCommunityIcons
-                name="plus"
-                size={24}
-                color={color.onAccent}
-              />
-            </Pressable>
+            {/* With no recipes, the empty state holds this action. */}
+            {recipes?.length !== 0 ? (
+              <Pressable
+                onPress={() => router.push("/recipes/new")}
+                accessibilityRole="button"
+                accessibilityLabel={t.recipes.createRecipe}
+                style={styles.addButton}
+              >
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={24}
+                  color={color.onAccent}
+                />
+              </Pressable>
+            ) : null}
           </>
         }
       />
       <View style={styles.body}>
-        {recipesError ? (
-          <ErrorState
+        {recipesError && recipes ? (
+          <ErrorBanner
             message={t.common.errors.requestFailed}
             retryLabel={t.common.errors.retry}
             onRetry={() => void refetchRecipes()}
           />
         ) : null}
 
-        {recipeCards.length === 0 ? (
-          <View style={styles.emptyState}>
-            <MaterialCommunityIcons
-              name="book-open-variant"
-              size={48}
-              color={color.inkMuted}
+        {recipesError && !recipes ? (
+          <ErrorState
+            t={t}
+            error={recipesError}
+            onRetry={() => void refetchRecipes()}
+          />
+        ) : recipeCards.length === 0 ? (
+          <ScrollView
+            contentContainerStyle={styles.emptyContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <EmptyState
+              mascot={<Herb pose="emptyPlate" />}
+              message={t.recipes.emptyState}
+              action={{
+                label: t.recipes.createRecipe,
+                onPress: () => router.push("/recipes/new"),
+              }}
             />
-            <Text style={styles.emptyText}>{t.recipes.emptyState}</Text>
-          </View>
+          </ScrollView>
         ) : (
           <>
             <Text style={styles.sortCaption}>
@@ -497,6 +515,9 @@ const useStyles = makeStyles((color) => ({
   loading: {
     color: color.inkMuted,
     textAlign: "center",
+  },
+  emptyContent: {
+    flexGrow: 1,
   },
   emptyState: {
     flex: 1,

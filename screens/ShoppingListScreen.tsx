@@ -1,22 +1,25 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { Pressable, Text, type TextInputInstance, View } from "react-native";
 
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
 import type { ShoppingListEntry } from "../apis/shoppingLists";
 import type { Supermarket } from "../apis/types";
 import ConfirmDialog from "../components/ConfirmDialog";
+import EmptyState from "../components/EmptyState";
 import EntryAmountEditor, {
   type EntryAmount,
 } from "../components/EntryAmountEditor";
 import EntrySheet from "../components/EntrySheet";
+import ErrorBanner from "../components/ErrorBanner";
 import ErrorState from "../components/ErrorState";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import Herb from "../components/mascots/Herb";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "../components/PriceCaptureEditor";
@@ -43,6 +46,7 @@ import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import type { TranslationDictionary } from "../i18n";
+import { focusInput } from "../lib/focusInput";
 import { formatMoney } from "../lib/money";
 import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
@@ -63,7 +67,7 @@ export default function ShoppingListScreen({
   const {
     data: currentList,
     isLoading: listLoading,
-    isError: listError,
+    error: listError,
     refetch: refetchList,
   } = useCurrentShoppingListQuery(t.shoppingList.defaultName);
   const { data: estimate = null } = useShoppingListEstimate(
@@ -72,6 +76,7 @@ export default function ShoppingListScreen({
   const shoppingListId = currentList?.id ?? null;
   const entries: ShoppingListEntry[] = currentList?.entries ?? [];
   const [searchText, setSearchText] = useState("");
+  const searchRef = useRef<TextInputInstance>(null);
   const [finishing, setFinishing] = useState(false);
   // The row sheet: its action list, or one of its editors.
   const [sheet, setSheet] = useState<{
@@ -405,6 +410,7 @@ export default function ShoppingListScreen({
           onChangeText={setSearchText}
           onCreate={openCreateSheet}
           context="shopping-list"
+          inputRef={searchRef}
           onSelect={handleAddIngredient}
           excludeIds={[]}
           statusMap={ingredientStatusMap}
@@ -445,117 +451,139 @@ export default function ShoppingListScreen({
           }}
         />
 
-        {listError && !loading ? (
-          <ErrorState
+        {listError && currentList && !loading ? (
+          <ErrorBanner
             message={t.common.errors.requestFailed}
             retryLabel={t.common.errors.retry}
             onRetry={() => void refetchList()}
           />
         ) : null}
 
-        <IngredientList
-          title={t.shoppingList.sectionTitle}
-          items={entries}
-          loading={loading}
-          emptyText={t.shoppingList.emptyState}
-          renderItem={(entry) => {
-            const name = entry.ingredient?.name ?? t.common.ingredientFallback;
-            const candidate =
-              estimateRowsByEntryId.get(entry.id)?.candidate ?? null;
-            // "2 × €1.20" when the entry needs more than one pack.
-            const packText =
-              candidate && candidate.packCount > 1
-                ? `${candidate.packCount} × ${formatMoney(candidate.priceMinor, candidate.currency, t.locale)}`
-                : null;
-            const meta = [candidate?.supermarketName, packText, entry.note]
-              .filter(Boolean)
-              .join(" · ");
+        {listError && !currentList && !loading ? (
+          <ErrorState
+            t={t}
+            error={listError}
+            onRetry={() => void refetchList()}
+          />
+        ) : (
+          <IngredientList
+            title={t.shoppingList.sectionTitle}
+            items={entries}
+            loading={loading}
+            empty={
+              searchText.trim() ? null : (
+                <EmptyState
+                  mascot={<Herb pose="clipboard" />}
+                  message={t.shoppingList.emptyState}
+                  action={{
+                    label: t.products.addToList,
+                    onPress: () => focusInput(searchRef),
+                  }}
+                />
+              )
+            }
+            renderItem={(entry) => {
+              const name =
+                entry.ingredient?.name ?? t.common.ingredientFallback;
+              const candidate =
+                estimateRowsByEntryId.get(entry.id)?.candidate ?? null;
+              // "2 × €1.20" when the entry needs more than one pack.
+              const packText =
+                candidate && candidate.packCount > 1
+                  ? `${candidate.packCount} × ${formatMoney(candidate.priceMinor, candidate.currency, t.locale)}`
+                  : null;
+              const meta = [candidate?.supermarketName, packText, entry.note]
+                .filter(Boolean)
+                .join(" · ");
 
-            return (
-              <InventoryEntryRow
-                name={name}
-                meta={meta}
-                checked={entry.checked}
-                onPress={() => setSheet({ entryId: entry.id, mode: "menu" })}
-                actionsLabel={t.common.rowActions.replace("{name}", name)}
-                leading={
-                  <Pressable
-                    onPress={() => handleToggleChecked(entry.id, entry.checked)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: entry.checked }}
-                    accessibilityLabel={name}
-                    hitSlop={11}
-                    style={[
-                      styles.checkButton,
-                      entry.checked && styles.checkButtonChecked,
-                    ]}
-                  >
-                    {entry.checked ? (
-                      <MaterialCommunityIcons
-                        name="check"
-                        size={18}
-                        color={color.onFill}
-                      />
-                    ) : null}
-                  </Pressable>
-                }
-                trailing={
-                  <>
+              return (
+                <InventoryEntryRow
+                  name={name}
+                  meta={meta}
+                  checked={entry.checked}
+                  onPress={() => setSheet({ entryId: entry.id, mode: "menu" })}
+                  actionsLabel={t.common.rowActions.replace("{name}", name)}
+                  leading={
                     <Pressable
                       onPress={() =>
-                        setSheet({ entryId: entry.id, mode: "amount" })
+                        handleToggleChecked(entry.id, entry.checked)
                       }
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t.common.editAmount}: ${quantityTextFor(entry)}`}
-                      hitSlop={space.sm}
-                      style={styles.quantityChip}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: entry.checked }}
+                      accessibilityLabel={name}
+                      hitSlop={11}
+                      style={[
+                        styles.checkButton,
+                        entry.checked && styles.checkButtonChecked,
+                      ]}
                     >
-                      <Text style={styles.quantityChipText}>
-                        {quantityTextFor(entry)}
-                      </Text>
-                    </Pressable>
-                    {candidate ? (
-                      <Pressable
-                        onPress={() =>
-                          setSheet({ entryId: entry.id, mode: "price" })
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t.shoppingList.logPrice}: ${formatMoney(candidate.lineTotalMinor, candidate.currency, t.locale)}`}
-                        hitSlop={space.md}
-                      >
-                        <Text style={styles.priceText}>
-                          {formatMoney(
-                            candidate.lineTotalMinor,
-                            candidate.currency,
-                            t.locale,
-                          )}
-                        </Text>
-                      </Pressable>
-                    ) : currency ? (
-                      <Pressable
-                        onPress={() =>
-                          setSheet({ entryId: entry.id, mode: "price" })
-                        }
-                        accessibilityRole="button"
-                        hitSlop={space.md}
-                        style={styles.addPriceButton}
-                      >
+                      {entry.checked ? (
                         <MaterialCommunityIcons
-                          name="plus"
-                          size={16}
-                          color={color.ink}
+                          name="check"
+                          size={18}
+                          color={color.onFill}
                         />
-                        <Text style={styles.addPriceText}>
-                          {t.common.addPrice}
+                      ) : null}
+                    </Pressable>
+                  }
+                  trailing={
+                    <>
+                      <Pressable
+                        onPress={() =>
+                          setSheet({ entryId: entry.id, mode: "amount" })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t.common.editAmount}: ${quantityTextFor(entry)}`}
+                        hitSlop={space.sm}
+                        style={styles.quantityChip}
+                      >
+                        <Text style={styles.quantityChipText}>
+                          {quantityTextFor(entry)}
                         </Text>
                       </Pressable>
-                    ) : null}
-                  </>
-                }
-              />
-            );
-          }}
-        />
+                      {candidate ? (
+                        <Pressable
+                          onPress={() =>
+                            setSheet({ entryId: entry.id, mode: "price" })
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t.shoppingList.logPrice}: ${formatMoney(candidate.lineTotalMinor, candidate.currency, t.locale)}`}
+                          hitSlop={space.md}
+                        >
+                          <Text style={styles.priceText}>
+                            {formatMoney(
+                              candidate.lineTotalMinor,
+                              candidate.currency,
+                              t.locale,
+                            )}
+                          </Text>
+                        </Pressable>
+                      ) : currency ? (
+                        <Pressable
+                          onPress={() =>
+                            setSheet({ entryId: entry.id, mode: "price" })
+                          }
+                          accessibilityRole="button"
+                          hitSlop={space.md}
+                          style={styles.addPriceButton}
+                        >
+                          <MaterialCommunityIcons
+                            name="plus"
+                            size={16}
+                            color={color.ink}
+                          />
+                          <Text style={styles.addPriceText}>
+                            {t.common.addPrice}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </>
+                  }
+                />
+              );
+            }}
+          />
+        )}
       </View>
 
       {sheetEntry ? (

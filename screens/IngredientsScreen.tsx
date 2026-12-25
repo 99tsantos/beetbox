@@ -1,16 +1,26 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-import { Pressable, SectionList, Text, TextInput, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import {
+  Pressable,
+  SectionList,
+  Text,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from "react-native";
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
+import EmptyState from "../components/EmptyState";
 import EntrySheet from "../components/EntrySheet";
+import ErrorBanner from "../components/ErrorBanner";
 import ErrorState from "../components/ErrorState";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
 import InventoryEntryRow from "../components/InventoryEntryRow";
 import LoadingState from "../components/LoadingState";
+import Beet from "../components/mascots/Beet";
 import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
 import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import TintPill from "../components/TintPill";
@@ -25,6 +35,7 @@ import { usePantryQuery } from "../hooks/queries/usePantry";
 import { useAppCurrency } from "../hooks/useAppCurrency";
 import { useProductStockActions } from "../hooks/useProductStockActions";
 import type { TranslationDictionary } from "../i18n";
+import { focusInput } from "../lib/focusInput";
 import {
   emptyIngredientForm,
   // PRICE_HIDDEN: draft price check is skipped while the UI is hidden.
@@ -73,11 +84,12 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   const { color } = useTheme();
   const router = useRouter();
   const {
-    data: ingredients = [],
+    data: products,
     isLoading: loading,
-    isError,
+    error,
     refetch,
   } = useIngredientsQuery();
+  const ingredients = products ?? [];
   const { data: stats = [] } = useIngredientStatsQuery();
   const { data: pantry = [] } = usePantryQuery();
   const createIngredientMutation = useCreateIngredient();
@@ -93,6 +105,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   const [form, setForm] = useState<IngredientFormState>(emptyForm);
   const stockActions = useProductStockActions(selectedIngredientId, t);
   const [query, setQuery] = useState("");
+  const searchRef = useRef<TextInputInstance>(null);
   const [sort, setSort] = useState<ProductSort>("az");
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
   // Collapsed groups live only while the screen is mounted (by decision).
@@ -276,8 +289,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
         }
       />
 
-      {isError && !loading ? (
-        <ErrorState
+      {error && products ? (
+        <ErrorBanner
           message={t.common.errors.requestFailed}
           retryLabel={t.common.errors.retry}
           onRetry={() => void refetch()}
@@ -286,6 +299,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
       {loading ? (
         <LoadingState label={t.common.loading} />
+      ) : error && !products ? (
+        <ErrorState t={t} error={error} onRetry={() => void refetch()} />
       ) : (
         <SectionList
           sections={sections}
@@ -298,6 +313,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
             <View style={styles.controls}>
               <View style={styles.searchRow}>
                 <TextInput
+                  ref={searchRef}
                   value={query}
                   onChangeText={setQuery}
                   placeholder={t.products.searchPlaceholder}
@@ -340,7 +356,14 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
           }
           ListEmptyComponent={
             searching ? undefined : (
-              <Text style={styles.emptyText}>{t.products.empty}</Text>
+              <EmptyState
+                mascot={<Beet pose="magnifier" />}
+                message={t.products.empty}
+                action={{
+                  label: t.products.addProduct,
+                  onPress: () => focusInput(searchRef),
+                }}
+              />
             )
           }
           renderSectionHeader={({ section }) => (
@@ -526,11 +549,5 @@ const useStyles = makeStyles((color) => ({
   row: {
     borderBottomWidth: size.hairline,
     borderBottomColor: color.line,
-  },
-  emptyText: {
-    ...text.body,
-    color: color.inkMuted,
-    textAlign: "center",
-    paddingVertical: space.xl,
   },
 }));

@@ -19,7 +19,11 @@
       "preset": "recommended",
       "correctness": {
         "noUnusedVariables": "error",
-        "noUnusedImports": "error"
+        "noUnusedImports": "error",
+        "noReactNativeRawText": {
+          "level": "error",
+          "options": { "skip": ["SvgText"] }
+        }
       },
       "suspicious": {
         "noExplicitAny": "error"
