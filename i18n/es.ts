@@ -27,6 +27,26 @@ export const es: Dictionary = {
     // Provisional row marker (Q8): keep or drop after living with it.
     inPantryQty: "En despensa: {qty}",
   },
+  // First-visit tip per tab (components/tips). `actions` names the bright
+  // spot for screen readers.
+  tips: {
+    gotIt: "Entendido",
+    products:
+      "Todo lo que compras vive aquí, con sus precios. Busca para añadir algo.",
+    shoppingList:
+      "Añade lo que necesitas, márcalo en la tienda y termina la compra para llenar la despensa.",
+    pantry: "Esto es lo que tienes en casa. Busca para añadir algo.",
+    recipes: "Guarda recetas y te muestro lo que falta en tu despensa.",
+    expenses:
+      "Las compras terminadas llegan aquí. Añade también lo que compraste fuera de la lista.",
+    actions: {
+      products: "Buscar productos",
+      shoppingList: "Buscar para añadir a la lista",
+      pantry: "Buscar para añadir a la despensa",
+      recipes: "Crear receta",
+      expenses: "Añadir un gasto",
+    },
+  },
   settings: {
     title: "Configuración",
     languageLabel: "Idioma",
@@ -47,6 +67,11 @@ export const es: Dictionary = {
     yourKitchen: "Tu cocina",
     categories: "Categorías",
     supermarkets: "Supermercados",
+    tipsLabel: "Consejos",
+    replayTips: "Mostrar los consejos otra vez",
+    replayTipsDone: "Los consejos volverán a aparecer al abrir cada pestaña.",
+    replayTipsError:
+      "No se pudieron restablecer los consejos. Inténtalo de nuevo.",
     account: "Cuenta",
     signedInAs: "Sesión iniciada como",
     household: {

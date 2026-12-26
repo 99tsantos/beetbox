@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -9,6 +9,7 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from "react-native";
 import type { Recipe, RecipeIngredient } from "../apis/recipes";
 import EmptyState from "../components/EmptyState";
@@ -26,6 +27,7 @@ import { useRecipesQuery } from "../hooks/queries/useRecipes";
 import { useCurrentShoppingListQuery } from "../hooks/queries/useShoppingLists";
 import { useAddMissingToList } from "../hooks/useAddMissingToList";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
+import { useTabTip } from "../hooks/useTabTip";
 import type { TranslationDictionary } from "../i18n";
 import { getCookInfo } from "../lib/cookInfo";
 import { formatTotalTime } from "../lib/formatTime";
@@ -78,6 +80,17 @@ export default function RecipesScreen({ t }: Props) {
   const loading = isLoading;
   const [activeFilter, setActiveFilter] = useState<RecipeFilter>("all");
   const [missingSheetId, setMissingSheetId] = useState<string | null>(null);
+  const screenRef = useRef<ViewInstance>(null);
+  // The "+" in the header or, with no recipes, the empty state's button.
+  const createRef = useRef<ViewInstance>(null);
+
+  useTabTip({
+    id: "recipes",
+    ready: !!recipes && !recipesError,
+    targetRef: createRef,
+    viewportRef: screenRef,
+    onPressTarget: () => router.push("/recipes/new"),
+  });
 
   // Cards fill their column exactly: two on phones, three on wide screens.
   const numColumns = width >= 900 ? 3 : 2;
@@ -308,7 +321,7 @@ export default function RecipesScreen({ t }: Props) {
   }
 
   return (
-    <View style={styles.container}>
+    <View ref={screenRef} style={styles.container}>
       <ScreenHeader
         title={t.nav.recipes}
         trailing={
@@ -326,6 +339,7 @@ export default function RecipesScreen({ t }: Props) {
             {/* With no recipes, the empty state holds this action. */}
             {recipes?.length !== 0 ? (
               <Pressable
+                ref={createRef}
                 onPress={() => router.push("/recipes/new")}
                 accessibilityRole="button"
                 accessibilityLabel={t.recipes.createRecipe}
@@ -366,6 +380,7 @@ export default function RecipesScreen({ t }: Props) {
               message={t.recipes.emptyState}
               action={{
                 label: t.recipes.createRecipe,
+                ref: createRef,
                 onPress: () => router.push("/recipes/new"),
               }}
             />

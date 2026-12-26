@@ -1,15 +1,21 @@
-import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import type { ReactNode, Ref } from "react";
+import { Pressable, Text, View, type ViewInstance } from "react-native";
 
 import { makeStyles } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
+import { useTips } from "./tips/TipsProvider";
 
 type EmptyStateProps = {
   /** One mascot: <Beet pose="…" /> or <Herb pose="…" />. */
   mascot: ReactNode;
   message: string;
   /** The screen's main action, solid beet. Leave out when it's already in view. */
-  action?: { label: string; onPress: () => void };
+  action?: {
+    label: string;
+    onPress: () => void;
+    /** For a first-visit tip that points at this button. */
+    ref?: Ref<ViewInstance>;
+  };
 };
 
 /**
@@ -22,12 +28,15 @@ export default function EmptyState({
   action,
 }: EmptyStateProps) {
   const styles = useStyles();
+  // The tip brings its own mascot, and a screen shows one at a time.
+  const tipOpen = useTips().openTip !== null;
   return (
     <View style={styles.container}>
-      {mascot}
+      <View style={tipOpen && styles.hidden}>{mascot}</View>
       <Text style={styles.message}>{message}</Text>
       {action ? (
         <Pressable
+          ref={action.ref}
           onPress={action.onPress}
           accessibilityRole="button"
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}
@@ -46,6 +55,9 @@ const useStyles = makeStyles((color) => ({
     justifyContent: "center",
     gap: space.lg,
     padding: space.lg,
+  },
+  hidden: {
+    opacity: 0,
   },
   message: {
     ...text.bodyStrong,

@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { signOut } from "@/apis/auth";
+import { useTips } from "@/components/tips/TipsProvider";
 import { useCategoriesQuery } from "@/hooks/queries/useCategories";
 import { useHouseholdQuery } from "@/hooks/queries/useHousehold";
 import { useSupermarketsQuery } from "@/hooks/queries/useSupermarkets";
@@ -13,6 +14,7 @@ export default function SettingsRoute() {
   const { data: supermarkets } = useSupermarketsQuery();
   const { data: household } = useHouseholdQuery();
   const userEmail = useUserEmail();
+  const { replayTips } = useTips();
   const router = useRouter();
 
   return (
@@ -26,6 +28,7 @@ export default function SettingsRoute() {
       onManageCategories={() => router.push("/settings/manage-categories")}
       onManageSupermarkets={() => router.push("/settings/manage-supermarkets")}
       onManageHousehold={() => router.push("/settings/household")}
+      onReplayTips={replayTips}
       onSignOut={signOut}
     />
   );

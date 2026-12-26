@@ -25,6 +25,26 @@ export const en = {
     // Provisional row marker (Q8): keep or drop after living with it.
     inPantryQty: "In pantry: {qty}",
   },
+  // First-visit tip per tab (components/tips). `actions` names the bright
+  // spot for screen readers.
+  tips: {
+    gotIt: "Got it",
+    products:
+      "Everything you buy lives here, with its prices. Search to add something.",
+    shoppingList:
+      "Add what you need, tick it off in the store, then finish the trip to fill your pantry.",
+    pantry: "This is what you have at home. Search to add something.",
+    recipes: "Save recipes and I'll show what's missing from your pantry.",
+    expenses:
+      "Finished trips land here. Add anything you bought off the list too.",
+    actions: {
+      products: "Search products",
+      shoppingList: "Search to add to the list",
+      pantry: "Search to add to the pantry",
+      recipes: "Create recipe",
+      expenses: "Add an expense",
+    },
+  },
   settings: {
     title: "Settings",
     languageLabel: "Language",
@@ -45,6 +65,10 @@ export const en = {
     yourKitchen: "Your kitchen",
     categories: "Categories",
     supermarkets: "Supermarkets",
+    tipsLabel: "Tips",
+    replayTips: "Show tips again",
+    replayTipsDone: "Tips will show again as you open each tab.",
+    replayTipsError: "Couldn't bring the tips back. Try again.",
     account: "Account",
     signedInAs: "Signed in as",
     household: {
