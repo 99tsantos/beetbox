@@ -3,28 +3,11 @@ import { Pressable, Text, TextInput, View } from "react-native";
 
 import type { PriceCurrency } from "../apis/ingredients";
 import type { TranslationDictionary } from "../i18n";
-import { currencyExponent, majorFromMinor } from "../lib/money";
-import { parsePriceInput } from "../lib/parsePrice";
+import { formatPriceInput, parsePriceInput } from "../lib/parsePrice";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
 import SupermarketCombobox from "./SupermarketCombobox";
 import UnitPicker from "./UnitPicker";
-
-// Editable prefill text: the currency's fixed decimals and the app locale's
-// separator ("1,10" in pt, not "1.1"), no grouping, so parsePriceInput reads
-// it straight back.
-const formatPriceInput = (
-  priceMinor: number,
-  currency: string,
-  locale: string,
-): string => {
-  const digits = currencyExponent(currency);
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-    useGrouping: false,
-  }).format(majorFromMinor(priceMinor, currency));
-};
 
 export type PriceCaptureInput = {
   supermarketId: string;

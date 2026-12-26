@@ -15,7 +15,9 @@ import type { Ingredient } from "../apis/ingredients";
 import type { Supermarket } from "../apis/types";
 import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
+import EntrySheet from "../components/EntrySheet";
 import ErrorBanner from "../components/ErrorBanner";
+import ExpenseEditor, { type ExpenseEdit } from "../components/ExpenseEditor";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import Herb from "../components/mascots/Herb";
 import ScreenHeader from "../components/ScreenHeader";
@@ -24,6 +26,7 @@ import {
   useCreateExpense,
   useDeleteExpense,
   useExpensesQuery,
+  useUpdateExpense,
 } from "../hooks/queries/useExpenses";
 import {
   useCreateIngredient,
@@ -33,6 +36,7 @@ import { useAppCurrency } from "../hooks/useAppCurrency";
 import { useTabTip } from "../hooks/useTabTip";
 import type { TranslationDictionary } from "../i18n";
 import { focusInput } from "../lib/focusInput";
+import { loadErrorMessage } from "../lib/loadError";
 import { formatMoney } from "../lib/money";
 import { parsePriceInput } from "../lib/parsePrice";
 import { showApiError, showSuccess } from "../lib/toast";
@@ -80,6 +84,7 @@ export default function ExpenseLedgerScreen({
   const { currency } = useAppCurrency();
   const createIngredientMutation = useCreateIngredient();
   const createExpenseMutation = useCreateExpense();
+  const updateExpenseMutation = useUpdateExpense();
   const deleteExpenseMutation = useDeleteExpense();
 
   const [month, setMonth] = useState(monthKey(new Date()));
@@ -104,11 +109,14 @@ export default function ExpenseLedgerScreen({
   const [selectedStore, setSelectedStore] = useState<Supermarket | null>(null);
   const [noteText, setNoteText] = useState("");
   const [pendingDelete, setPendingDelete] = useState<Expense | null>(null);
+  const [editing, setEditing] = useState<Expense | null>(null);
 
   useTabTip({
     id: "expenses",
     ready: !monthLoading && !monthError,
-    busy: !!(amountText || ingredientSearch || storeSearch || noteText),
+    busy:
+      !!(amountText || ingredientSearch || storeSearch || noteText) ||
+      editing !== null,
     targetRef: amountRef,
     viewportRef: listRef,
     onPressTarget: () => focusInput(amountRef),
@@ -180,6 +188,28 @@ export default function ExpenseLedgerScreen({
     }
   };
 
+  const openEditor = (expense: Expense) => {
+    updateExpenseMutation.reset();
+    setEditing(expense);
+  };
+
+  // Stays open while saving: the sheet is where a failure shows, and a save
+  // that ends later must not close another expense's editor.
+  const closeEditor = () => {
+    if (updateExpenseMutation.isPending) return;
+    setEditing(null);
+  };
+
+  const handleSaveEdit = async (id: string, payload: ExpenseEdit) => {
+    try {
+      await updateExpenseMutation.mutateAsync({ id, payload });
+      setEditing(null);
+      showSuccess(t.expenses.editedToast);
+    } catch {
+      // Shown inside the sheet, from the mutation's error.
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!pendingDelete || deleteExpenseMutation.isPending) return;
     // Close first so a second tap on "confirm" can't send the delete twice.
@@ -192,19 +222,22 @@ export default function ExpenseLedgerScreen({
     }
   };
 
+  const expenseName = (expense: Expense) =>
+    expense.ingredient?.name ??
+    expense.shoppingList?.name ??
+    expense.note ??
+    t.expenses.fallbackName;
+
   const renderRow = ({ item }: { item: Expense }) => {
     const isEstimate = item.source === "ESTIMATE";
     // The API locks every non-MANUAL row (ESTIMATE and RECEIPT) with a 409.
     const isLocked = item.source !== "MANUAL";
-    const name =
-      item.ingredient?.name ??
-      item.shoppingList?.name ??
-      item.note ??
-      t.expenses.fallbackName;
+    const name = expenseName(item);
     const storeName = item.supermarket?.name ?? null;
+    const amountLabel = formatMoney(item.amountMinor, item.currency, t.locale);
 
-    return (
-      <View style={styles.row}>
+    const content = (
+      <>
         <View style={styles.rowMain}>
           <Text style={styles.rowName} numberOfLines={1}>
             {name}
@@ -223,9 +256,34 @@ export default function ExpenseLedgerScreen({
             </Text>
           </View>
         </View>
-        <Text style={styles.rowAmount}>
-          {formatMoney(item.amountMinor, item.currency, t.locale)}
-        </Text>
+        <Text style={styles.rowAmount}>{amountLabel}</Text>
+      </>
+    );
+
+    return (
+      <View style={styles.row}>
+        {isLocked ? (
+          <View style={styles.rowBody}>{content}</View>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            // Replaces the row's own text for screen readers, so it says it all.
+            accessibilityLabel={[
+              t.expenses.editEntry.replace("{name}", name),
+              storeName,
+              amountLabel,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            onPress={() => openEditor(item)}
+            style={({ pressed }) => [
+              styles.rowBody,
+              pressed && styles.rowBodyPressed,
+            ]}
+          >
+            {content}
+          </Pressable>
+        )}
         {!isLocked && (
           <Pressable
             accessibilityRole="button"
@@ -404,6 +462,30 @@ export default function ExpenseLedgerScreen({
         />
       </View>
 
+      {editing ? (
+        <EntrySheet
+          visible
+          title={expenseName(editing)}
+          subtitle={`${formatMoney(editing.amountMinor, editing.currency, t.locale)} · ${formatDayLabel(dayKey(new Date(editing.spentAt)), t.locale)}`}
+          closeLabel={t.common.close}
+          onClose={closeEditor}
+          actions={[]}
+        >
+          <ExpenseEditor
+            t={t}
+            expense={editing}
+            saving={updateExpenseMutation.isPending}
+            error={
+              updateExpenseMutation.error
+                ? loadErrorMessage(updateExpenseMutation.error, t)
+                : null
+            }
+            onSave={(edit) => void handleSaveEdit(editing.id, edit)}
+            onCancel={closeEditor}
+          />
+        </EntrySheet>
+      ) : null}
+
       <ConfirmDialog
         visible={pendingDelete !== null}
         message={t.expenses.deleteConfirm.replace(
@@ -555,6 +637,15 @@ const useStyles = makeStyles((color) => ({
     padding: space.md,
     marginBottom: space.sm,
     gap: space.sm,
+  },
+  rowBody: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+  },
+  rowBodyPressed: {
+    opacity: 0.6,
   },
   rowMain: {
     flex: 1,

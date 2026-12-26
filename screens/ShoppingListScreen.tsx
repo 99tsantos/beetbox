@@ -75,6 +75,10 @@ export default function ShoppingListScreen({
     useShoppingListEstimate(currentList?.id ?? null);
   const shoppingListId = currentList?.id ?? null;
   const entries: ShoppingListEntry[] = currentList?.entries ?? [];
+  // What's left to buy stays on top; within each half the list keeps its order.
+  const sortedEntries = [...entries].sort(
+    (a, b) => Number(a.checked) - Number(b.checked),
+  );
   const [searchText, setSearchText] = useState("");
   const searchRef = useRef<TextInputInstance>(null);
   const [finishing, setFinishing] = useState(false);
@@ -477,7 +481,7 @@ export default function ShoppingListScreen({
         ) : (
           <IngredientList
             title={t.shoppingList.sectionTitle}
-            items={entries}
+            items={sortedEntries}
             loading={loading}
             empty={
               searchText.trim() ? null : (

@@ -38,7 +38,6 @@ Goal: put food the user actually wants in front of them at the two moments they 
 ### Ledger
 
 - [ ] **"What did you pay?" on finishing a trip.** Record the real total as the expense, keep the estimate as the list snapshot for comparison. This is the missing half of the ledger (the "typed total" that also caps the Receipt OCR idea).
-- [ ] **Edit an expense.** `PATCH /expenses/:id` exists but has no `apis/` function, hook or UI.
 - [ ] **Month-over-month view.** Allowed once there's a month of real entries (the ledger shipped 2026-11-09).
 
 ### Products
@@ -53,10 +52,6 @@ Goal: put food the user actually wants in front of them at the two moments they 
 - [ ] **"Use it up" sort** on the Recipes hub: most pantry ingredients used, next to fewest-missing. Count only non-staple matches, or flour and oil inflate every score.
 - [ ] **Cook mode:** step through `RecipeStep` rows one at a time.
 - [ ] Later: `Recipe.isFavorite` / `rating`.
-
-### Shopping list
-
-- [ ] **Checked rows:** strike through and/or sort them to the bottom.
 
 ### First run and mascots
 
@@ -86,7 +81,6 @@ Recruiters reach the app in one tap with no form.
 
 - [ ] **Pantry merge, what's left.** Finishing a trip now converts within a unit group (1 kg + 500 g = 1.5 kg). Open: a tracked purchase on top of a presence-only row still leaves both rows (DECISIONS.md says untracked rows are left alone; decide whether a purchase should fill it in). Finishing a non-current list leaves its unchecked entries on the record (only the current list moves them; no UI path does this today).
 - [ ] **Recipe import charset from `<meta charset>`.** The fetcher reads the charset from the `Content-Type` header only; a page that declares ISO-8859-1 only in its HTML still decodes as UTF-8.
-- [ ] **Sheets ignore Reduce Motion.** `EntrySheet` and `IngredientModal` always slide in; check `AccessibilityInfo.isReduceMotionEnabled` and appear without the slide.
 - [ ] **Picker query errors can toast twice.** `SupermarketCombobox` and `CategoryCombobox` toast a query error in a `useEffect` per mounted instance.
 
 ## Refactors and tech debt
@@ -137,7 +131,7 @@ Shipped but only checked on web. Delete a line once you've seen it work on the p
 - [ ] Price capture: on a list row, in the product sheet, on the product page
 - [ ] Price chart: ranges, €/kg toggle, promo markers, store table
 - [ ] Recipe import: paste, URL, link/create rows, confirm
-- [ ] Expense ledger: add, delete, month arrows
+- [ ] Expense ledger: add, edit (tap a row; the keyboard doesn't cover the fields), delete, month arrows
 - [ ] Finish a trip: pantry updated, ledger row, success toast
 - [ ] Product delete (and blocked while used in a recipe)
 - [ ] Detail pages (recipe, product) open and back works
