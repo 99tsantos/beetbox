@@ -38,7 +38,6 @@ Goal: put food the user actually wants in front of them at the two moments they 
 ### Ledger
 
 - [ ] **"What did you pay?" on finishing a trip.** Record the real total as the expense, keep the estimate as the list snapshot for comparison. This is the missing half of the ledger (the "typed total" that also caps the Receipt OCR idea).
-- [ ] **Edit an expense.** `PATCH /expenses/:id` exists but has no `apis/` function, hook or UI.
 - [ ] **Month-over-month view.** Allowed once there's a month of real entries (the ledger shipped 2026-11-09).
 
 ### Products
@@ -132,7 +131,7 @@ Shipped but only checked on web. Delete a line once you've seen it work on the p
 - [ ] Price capture: on a list row, in the product sheet, on the product page
 - [ ] Price chart: ranges, €/kg toggle, promo markers, store table
 - [ ] Recipe import: paste, URL, link/create rows, confirm
-- [ ] Expense ledger: add, delete, month arrows
+- [ ] Expense ledger: add, edit (tap a row; the keyboard doesn't cover the fields), delete, month arrows
 - [ ] Finish a trip: pantry updated, ledger row, success toast
 - [ ] Product delete (and blocked while used in a recipe)
 - [ ] Detail pages (recipe, product) open and back works
