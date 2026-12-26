@@ -86,7 +86,6 @@ Recruiters reach the app in one tap with no form.
 
 - [ ] **Pantry merge, what's left.** Finishing a trip now converts within a unit group (1 kg + 500 g = 1.5 kg). Open: a tracked purchase on top of a presence-only row still leaves both rows (DECISIONS.md says untracked rows are left alone; decide whether a purchase should fill it in). Finishing a non-current list leaves its unchecked entries on the record (only the current list moves them; no UI path does this today).
 - [ ] **Recipe import charset from `<meta charset>`.** The fetcher reads the charset from the `Content-Type` header only; a page that declares ISO-8859-1 only in its HTML still decodes as UTF-8.
-- [ ] **Sheets ignore Reduce Motion.** `EntrySheet` and `IngredientModal` always slide in; check `AccessibilityInfo.isReduceMotionEnabled` and appear without the slide.
 - [ ] **Picker query errors can toast twice.** `SupermarketCombobox` and `CategoryCombobox` toast a query error in a `useEffect` per mounted instance.
 
 ## Refactors and tech debt
