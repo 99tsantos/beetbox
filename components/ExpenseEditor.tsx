@@ -8,6 +8,7 @@ import {
   useIngredientsQuery,
 } from "../hooks/queries/useIngredients";
 import type { TranslationDictionary } from "../i18n";
+import { loadErrorMessage } from "../lib/loadError";
 import { formatPriceInput, parsePriceInput } from "../lib/parsePrice";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
@@ -16,11 +17,12 @@ import SupermarketCombobox from "./SupermarketCombobox";
 
 type Picked = { id: string; name: string };
 
+/** Only the fields that changed. */
 export type ExpenseEdit = {
-  amountMinor: number;
-  ingredientId: string | null;
-  supermarketId: string | null;
-  note: string | null;
+  amountMinor?: number;
+  ingredientId?: string | null;
+  supermarketId?: string | null;
+  note?: string | null;
 };
 
 type ExpenseEditorProps = {
@@ -68,6 +70,7 @@ export default function ExpenseEditor({
   const [storeSearch, setStoreSearch] = useState("");
   const [noteText, setNoteText] = useState(expense.note ?? "");
   const [createError, setCreateError] = useState(false);
+  const [storeError, setStoreError] = useState<unknown>(null);
 
   const amountMinor = parsePriceInput(amountText, expense.currency);
   const amountValid = amountMinor !== null && amountMinor > 0;
@@ -81,12 +84,28 @@ export default function ExpenseEditor({
 
   const handleSave = () => {
     if (!canSave || amountMinor === null) return;
-    onSave({
-      amountMinor,
-      ingredientId: ingredient?.id ?? null,
-      supermarketId: store?.id ?? null,
-      note: noteText.trim() || null,
-    });
+    setStoreError(null);
+
+    // Send only what changed: this row may be older than an edit someone else
+    // in the household made to another field.
+    const ingredientId = ingredient?.id ?? null;
+    const supermarketId = store?.id ?? null;
+    const note = noteText.trim() || null;
+    const edit: ExpenseEdit = {};
+    if (amountMinor !== expense.amountMinor) edit.amountMinor = amountMinor;
+    if (ingredientId !== (expense.ingredientId ?? null)) {
+      edit.ingredientId = ingredientId;
+    }
+    if (supermarketId !== (expense.supermarketId ?? null)) {
+      edit.supermarketId = supermarketId;
+    }
+    if (note !== (expense.note ?? null)) edit.note = note;
+
+    if (Object.keys(edit).length === 0) {
+      onCancel();
+      return;
+    }
+    onSave(edit);
   };
 
   const handleCreateIngredient = async (name: string) => {
@@ -119,7 +138,11 @@ export default function ExpenseEditor({
     </View>
   );
 
-  const errorText = createError ? t.expenses.ingredientCreateError : error;
+  const errorText = createError
+    ? t.expenses.ingredientCreateError
+    : storeError
+      ? loadErrorMessage(storeError, t)
+      : error;
 
   return (
     <View style={styles.container}>
@@ -162,11 +185,16 @@ export default function ExpenseEditor({
       ) : (
         <SupermarketCombobox
           value={storeSearch}
-          onChangeText={setStoreSearch}
+          onChangeText={(value) => {
+            setStoreSearch(value);
+            setStoreError(null);
+          }}
           onSelect={(selected) => {
             setStore(selected);
             setStoreSearch("");
+            setStoreError(null);
           }}
+          onError={setStoreError}
           placeholder={t.expenses.storePlaceholder}
           style={styles.inlineField}
         />
@@ -191,7 +219,8 @@ export default function ExpenseEditor({
         <Pressable
           accessibilityRole="button"
           onPress={onCancel}
-          style={styles.cancelButton}
+          disabled={saving}
+          style={[styles.cancelButton, saving && styles.cancelButtonDisabled]}
         >
           <Text style={styles.cancelText}>{t.common.cancel}</Text>
         </Pressable>
@@ -268,6 +297,9 @@ const useStyles = makeStyles((color) => ({
     borderRadius: radius.md,
     borderWidth: size.border,
     borderColor: color.controlBorder,
+  },
+  cancelButtonDisabled: {
+    opacity: 0.5,
   },
   cancelText: {
     ...text.label,

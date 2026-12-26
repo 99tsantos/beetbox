@@ -193,6 +193,13 @@ export default function ExpenseLedgerScreen({
     setEditing(expense);
   };
 
+  // Stays open while saving: the sheet is where a failure shows, and a save
+  // that ends later must not close another expense's editor.
+  const closeEditor = () => {
+    if (updateExpenseMutation.isPending) return;
+    setEditing(null);
+  };
+
   const handleSaveEdit = async (id: string, payload: ExpenseEdit) => {
     try {
       await updateExpenseMutation.mutateAsync({ id, payload });
@@ -227,6 +234,7 @@ export default function ExpenseLedgerScreen({
     const isLocked = item.source !== "MANUAL";
     const name = expenseName(item);
     const storeName = item.supermarket?.name ?? null;
+    const amountLabel = formatMoney(item.amountMinor, item.currency, t.locale);
 
     const content = (
       <>
@@ -248,9 +256,7 @@ export default function ExpenseLedgerScreen({
             </Text>
           </View>
         </View>
-        <Text style={styles.rowAmount}>
-          {formatMoney(item.amountMinor, item.currency, t.locale)}
-        </Text>
+        <Text style={styles.rowAmount}>{amountLabel}</Text>
       </>
     );
 
@@ -261,7 +267,14 @@ export default function ExpenseLedgerScreen({
         ) : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t.expenses.editEntry.replace("{name}", name)}
+            // Replaces the row's own text for screen readers, so it says it all.
+            accessibilityLabel={[
+              t.expenses.editEntry.replace("{name}", name),
+              storeName,
+              amountLabel,
+            ]
+              .filter(Boolean)
+              .join(", ")}
             onPress={() => openEditor(item)}
             style={({ pressed }) => [
               styles.rowBody,
@@ -455,7 +468,7 @@ export default function ExpenseLedgerScreen({
           title={expenseName(editing)}
           subtitle={`${formatMoney(editing.amountMinor, editing.currency, t.locale)} · ${formatDayLabel(dayKey(new Date(editing.spentAt)), t.locale)}`}
           closeLabel={t.common.close}
-          onClose={() => setEditing(null)}
+          onClose={closeEditor}
           actions={[]}
         >
           <ExpenseEditor
@@ -468,7 +481,7 @@ export default function ExpenseLedgerScreen({
                 : null
             }
             onSave={(edit) => void handleSaveEdit(editing.id, edit)}
-            onCancel={() => setEditing(null)}
+            onCancel={closeEditor}
           />
         </EntrySheet>
       ) : null}
