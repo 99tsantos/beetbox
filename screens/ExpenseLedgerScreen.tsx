@@ -107,7 +107,8 @@ export default function ExpenseLedgerScreen({
 
   useTabTip({
     id: "expenses",
-    ready: !monthLoading && !monthError && !amountText,
+    ready: !monthLoading && !monthError,
+    busy: !!(amountText || ingredientSearch || storeSearch || noteText),
     targetRef: amountRef,
     viewportRef: listRef,
     onPressTarget: () => focusInput(amountRef),

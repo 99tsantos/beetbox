@@ -116,7 +116,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
   useTabTip({
     id: "products",
-    ready: !!products && !error && !query,
+    ready: !!products && !error,
+    busy: !!query,
     targetRef: searchRef,
     viewportRef: listRef,
     onPressTarget: () => focusInput(searchRef),

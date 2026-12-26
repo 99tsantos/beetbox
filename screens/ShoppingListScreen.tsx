@@ -110,12 +110,8 @@ export default function ShoppingListScreen({
   // Waits for the estimate: its total makes the header taller.
   useTabTip({
     id: "shoppingList",
-    ready:
-      !loading &&
-      !estimateLoading &&
-      !listError &&
-      !searchText &&
-      !createSheetOpen,
+    ready: !loading && !estimateLoading && !listError,
+    busy: !!searchText || createSheetOpen || storeEditorOpen,
     targetRef: searchRef,
     onPressTarget: () => focusInput(searchRef),
   });

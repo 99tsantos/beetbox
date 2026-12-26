@@ -107,7 +107,8 @@ export default function PantryScreen() {
 
   useTabTip({
     id: "pantry",
-    ready: !loading && !hasError && !searchText && !createSheetOpen,
+    ready: !loading && !hasError,
+    busy: !!searchText || createSheetOpen,
     targetRef: searchRef,
     onPressTarget: () => focusInput(searchRef),
   });
