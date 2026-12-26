@@ -89,6 +89,7 @@ function OpenTip({ tip, onClose }: { tip: Tip; onClose: () => void }) {
   const { color } = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
+  const { remeasureRef } = useTips();
   const rootRef = useRef<ViewInstance>(null);
   const messageRef = useRef<TextInstance>(null);
   const buttonRef = useRef<ViewInstance>(null);
@@ -101,7 +102,8 @@ function OpenTip({ tip, onClose }: { tip: Tip; onClose: () => void }) {
   const [cardHeight, setCardHeight] = useState<number | null>(null);
 
   // Positions come from the window and are taken relative to this view, so
-  // they hold whatever the status bar inset is. Runs on every resize too.
+  // they hold whatever the status bar inset is. Runs on every resize, and each
+  // time the tab renders: a refetch can move the target or swap it.
   const updateLayout = useCallback(async () => {
     const [root, target, viewport] = await Promise.all([
       measure(rootRef.current),
@@ -130,6 +132,13 @@ function OpenTip({ tip, onClose }: { tip: Tip; onClose: () => void }) {
         : null,
     });
   }, [tip]);
+
+  useEffect(() => {
+    remeasureRef.current = () => void updateLayout();
+    return () => {
+      remeasureRef.current = null;
+    };
+  }, [remeasureRef, updateLayout]);
 
   const visible = layout !== null && cardHeight !== null;
   const fade = useAnimatedStyle(() => ({

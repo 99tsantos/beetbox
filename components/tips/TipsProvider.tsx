@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -42,6 +43,10 @@ type TipsContextValue = {
   hideTip: (id: TipId) => void;
   /** The user is done with the open tip: it won't come back. */
   closeTip: () => void;
+  /** The tab rendered again, so the open tip's target may have moved. */
+  remeasureTip: () => void;
+  /** Set by the overlay while a tip is open. */
+  remeasureRef: RefObject<(() => void) | null>;
   /** Every tip shows again on the next visit to its tab. */
   replayTips: () => Promise<void>;
 };
@@ -79,6 +84,11 @@ export function TipsProvider({
   // Flags read for a previous user don't count.
   const seenIds = seen && seen.userId === userId ? seen.ids : null;
 
+  // A ref, not state: every tab reads this context and asks for this after each
+  // render, so a state change here would render them forever.
+  const remeasureRef = useRef<(() => void) | null>(null);
+  const remeasureTip = useCallback(() => remeasureRef.current?.(), []);
+
   const showTip = useCallback((tip: Tip) => setOpenTip(tip), []);
 
   const hideTip = useCallback((id: TipId) => {
@@ -113,9 +123,11 @@ export function TipsProvider({
       showTip,
       hideTip,
       closeTip,
+      remeasureTip,
+      remeasureRef,
       replayTips,
     }),
-    [openTip, seenIds, showTip, hideTip, closeTip, replayTips],
+    [openTip, seenIds, showTip, hideTip, closeTip, remeasureTip, replayTips],
   );
 
   return <TipsContext.Provider value={value}>{children}</TipsContext.Provider>;

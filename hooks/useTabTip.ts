@@ -27,7 +27,7 @@ export function useTabTip({
   onPressTarget,
 }: TabTip): void {
   const isFocused = useIsFocused();
-  const { isUnseen, showTip, hideTip } = useTips();
+  const { isUnseen, showTip, hideTip, remeasureTip } = useTips();
   const show = isFocused && ready && isUnseen(id);
 
   // The latest values, read when the tip opens or is pressed: a change in them
@@ -65,4 +65,11 @@ export function useTabTip({
     });
     return () => hideTip(id);
   }, [show, id, targetRef, viewportRef, showTip, hideTip]);
+
+  // No dependencies: whatever moves the target renders the tab.
+  useEffect(() => {
+    if (show) {
+      remeasureTip();
+    }
+  });
 }
