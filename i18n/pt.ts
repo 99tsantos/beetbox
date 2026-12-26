@@ -67,6 +67,10 @@ export const pt: Dictionary = {
     yourKitchen: "A sua cozinha",
     categories: "Categorias",
     supermarkets: "Supermercados",
+    tipsLabel: "Dicas",
+    replayTips: "Mostrar as dicas outra vez",
+    replayTipsDone: "As dicas voltam a aparecer quando abrires cada separador.",
+    replayTipsError: "Não foi possível repor as dicas. Tenta outra vez.",
     account: "Conta",
     signedInAs: "Sessão iniciada como",
     household: {

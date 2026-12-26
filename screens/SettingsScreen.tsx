@@ -10,7 +10,7 @@ import ScreenHeader from "../components/ScreenHeader";
 import type { LanguageCode } from "../i18n";
 import { useLanguage, useT } from "../i18n/LanguageProvider";
 import type { CurrencyCode } from "../lib/money";
-import { showApiError } from "../lib/toast";
+import { showApiError, showError, showSuccess } from "../lib/toast";
 import {
   makeStyles,
   type ThemePreference,
@@ -30,6 +30,7 @@ type SettingsScreenProps = {
   onManageCategories?: () => void;
   onManageSupermarkets?: () => void;
   onManageHousehold?: () => void;
+  onReplayTips?: () => Promise<void>;
   onSignOut?: () => void | Promise<void>;
 };
 
@@ -43,6 +44,7 @@ export default function SettingsScreen({
   onManageCategories,
   onManageSupermarkets,
   onManageHousehold,
+  onReplayTips,
   onSignOut,
 }: SettingsScreenProps) {
   const t = useT();
@@ -72,6 +74,16 @@ export default function SettingsScreen({
       showApiError(error, t.auth.signOutError);
     } finally {
       setSigningOut(false);
+    }
+  };
+
+  const handleReplayTips = async () => {
+    try {
+      await onReplayTips?.();
+      showSuccess(t.settings.replayTipsDone);
+    } catch (error) {
+      console.error("Could not clear the seen tips", error);
+      showError(t.settings.replayTipsError);
     }
   };
 
@@ -234,6 +246,18 @@ export default function SettingsScreen({
           </View>
         ) : null}
 
+        {onReplayTips ? (
+          <View style={styles.card}>
+            <Text style={styles.label}>{t.settings.tipsLabel}</Text>
+            <SettingsRow
+              icon="lightbulb-outline"
+              label={t.settings.replayTips}
+              onPress={() => void handleReplayTips()}
+              chevron={false}
+            />
+          </View>
+        ) : null}
+
         {onSignOut ? (
           <View style={styles.card}>
             <Text style={styles.label}>{t.settings.account}</Text>
@@ -278,6 +302,8 @@ type SettingsRowProps = {
   disabled?: boolean;
   /** Destructive row: beet label and icon, no chevron. */
   danger?: boolean;
+  /** Off for a row that acts in place instead of opening a screen. */
+  chevron?: boolean;
 };
 
 function SettingsRow({
@@ -287,6 +313,7 @@ function SettingsRow({
   onPress,
   disabled,
   danger,
+  chevron = !danger,
 }: SettingsRowProps) {
   const styles = useStyles();
   const { color } = useTheme();
@@ -302,13 +329,13 @@ function SettingsRow({
       <MaterialCommunityIcons name={icon} size={size.icon} color={tone} />
       <Text style={[styles.rowLabel, { color: tone }]}>{label}</Text>
       {value !== null ? <Text style={styles.rowValue}>{value}</Text> : null}
-      {danger ? null : (
+      {chevron ? (
         <MaterialCommunityIcons
           name="chevron-right"
           size={size.icon}
           color={color.inkMuted}
         />
-      )}
+      ) : null}
     </Pressable>
   );
 }

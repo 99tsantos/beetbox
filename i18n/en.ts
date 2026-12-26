@@ -65,6 +65,10 @@ export const en = {
     yourKitchen: "Your kitchen",
     categories: "Categories",
     supermarkets: "Supermarkets",
+    tipsLabel: "Tips",
+    replayTips: "Show tips again",
+    replayTipsDone: "Tips will show again as you open each tab.",
+    replayTipsError: "Couldn't bring the tips back. Try again.",
     account: "Account",
     signedInAs: "Signed in as",
     household: {
