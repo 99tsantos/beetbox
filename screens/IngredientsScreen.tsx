@@ -8,6 +8,7 @@ import {
   TextInput,
   type TextInputInstance,
   View,
+  type ViewInstance,
 } from "react-native";
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
@@ -34,6 +35,7 @@ import {
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import { useAppCurrency } from "../hooks/useAppCurrency";
 import { useProductStockActions } from "../hooks/useProductStockActions";
+import { useTabTip } from "../hooks/useTabTip";
 import type { TranslationDictionary } from "../i18n";
 import { focusInput } from "../lib/focusInput";
 import {
@@ -106,10 +108,19 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   const stockActions = useProductStockActions(selectedIngredientId, t);
   const [query, setQuery] = useState("");
   const searchRef = useRef<TextInputInstance>(null);
+  const listRef = useRef<ViewInstance>(null);
   const [sort, setSort] = useState<ProductSort>("az");
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
   // Collapsed groups live only while the screen is mounted (by decision).
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+
+  useTabTip({
+    id: "products",
+    ready: !!products && !error && !query,
+    targetRef: searchRef,
+    viewportRef: listRef,
+    onPressTarget: () => focusInput(searchRef),
+  });
 
   const resetSheet = () => {
     setSheetOpen(false);
@@ -302,115 +313,117 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       ) : error && !products ? (
         <ErrorState t={t} error={error} onRetry={() => void refetch()} />
       ) : (
-        <SectionList
-          sections={sections}
-          keyExtractor={(item) => item.id}
-          keyboardShouldPersistTaps="handled"
-          stickySectionHeadersEnabled={false}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.list}
-          ListHeaderComponent={
-            <View style={styles.controls}>
-              <View style={styles.searchRow}>
-                <TextInput
-                  ref={searchRef}
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder={t.products.searchPlaceholder}
-                  placeholderTextColor={color.inkPlaceholder}
-                  autoCorrect={false}
-                  returnKeyType="search"
-                  style={styles.searchInput}
-                />
-                <Pressable
-                  onPress={() => setSortSheetOpen(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.products.sortTitle}
-                  style={styles.sortButton}
-                >
-                  <MaterialCommunityIcons
-                    name="sort"
-                    size={size.icon}
-                    color={color.ink}
+        <View ref={listRef} style={styles.listArea}>
+          <SectionList
+            sections={sections}
+            keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
+            stickySectionHeadersEnabled={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.list}
+            ListHeaderComponent={
+              <View style={styles.controls}>
+                <View style={styles.searchRow}>
+                  <TextInput
+                    ref={searchRef}
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder={t.products.searchPlaceholder}
+                    placeholderTextColor={color.inkPlaceholder}
+                    autoCorrect={false}
+                    returnKeyType="search"
+                    style={styles.searchInput}
                   />
-                  <Text style={styles.sortText}>{sortLabel(t, sort)}</Text>
-                </Pressable>
+                  <Pressable
+                    onPress={() => setSortSheetOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.products.sortTitle}
+                    style={styles.sortButton}
+                  >
+                    <MaterialCommunityIcons
+                      name="sort"
+                      size={size.icon}
+                      color={color.ink}
+                    />
+                    <Text style={styles.sortText}>{sortLabel(t, sort)}</Text>
+                  </Pressable>
+                </View>
+                {showCreateRow ? (
+                  <Pressable
+                    onPress={() => handleOpenCreateSheet(query.trim())}
+                    accessibilityRole="button"
+                    style={styles.createRow}
+                  >
+                    <MaterialCommunityIcons
+                      name="plus"
+                      size={size.icon}
+                      color={color.ink}
+                    />
+                    <Text style={styles.createText} numberOfLines={1}>
+                      {t.products.createNamed.replace("{name}", query.trim())}
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
-              {showCreateRow ? (
-                <Pressable
-                  onPress={() => handleOpenCreateSheet(query.trim())}
-                  accessibilityRole="button"
-                  style={styles.createRow}
-                >
-                  <MaterialCommunityIcons
-                    name="plus"
-                    size={size.icon}
-                    color={color.ink}
-                  />
-                  <Text style={styles.createText} numberOfLines={1}>
-                    {t.products.createNamed.replace("{name}", query.trim())}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-          }
-          ListEmptyComponent={
-            searching ? undefined : (
-              <EmptyState
-                mascot={<Beet pose="magnifier" />}
-                message={t.products.empty}
-                action={{
-                  label: t.products.addProduct,
-                  onPress: () => focusInput(searchRef),
-                }}
-              />
-            )
-          }
-          renderSectionHeader={({ section }) => (
-            <Pressable
-              onPress={() => toggleGroup(section.key)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: section.open }}
-              accessibilityLabel={t.products.groupToggle.replace(
-                "{name}",
-                section.title,
-              )}
-              style={styles.groupHeader}
-            >
-              <Text style={styles.groupTitle} numberOfLines={1}>
-                {section.title}
-              </Text>
-              <TintPill
-                label={String(section.count)}
-                style={styles.countPill}
-              />
-              <View style={styles.spacer} />
-              <MaterialCommunityIcons
-                name={section.open ? "chevron-up" : "chevron-down"}
-                size={24}
-                color={color.ink}
-              />
-            </Pressable>
-          )}
-          renderItem={({ item }) => {
-            const markers = markersById.get(item.id);
-            return (
-              <View style={styles.row}>
-                <InventoryEntryRow
-                  name={item.name}
-                  meta={markers?.meta}
-                  trailing={
-                    markers?.price ? (
-                      <Text style={styles.lastPrice}>{markers.price}</Text>
-                    ) : null
-                  }
-                  onPress={() => handleOpenIngredientDetails(item)}
-                  actionsLabel={item.name}
+            }
+            ListEmptyComponent={
+              searching ? undefined : (
+                <EmptyState
+                  mascot={<Beet pose="magnifier" />}
+                  message={t.products.empty}
+                  action={{
+                    label: t.products.addProduct,
+                    onPress: () => focusInput(searchRef),
+                  }}
                 />
-              </View>
-            );
-          }}
-        />
+              )
+            }
+            renderSectionHeader={({ section }) => (
+              <Pressable
+                onPress={() => toggleGroup(section.key)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: section.open }}
+                accessibilityLabel={t.products.groupToggle.replace(
+                  "{name}",
+                  section.title,
+                )}
+                style={styles.groupHeader}
+              >
+                <Text style={styles.groupTitle} numberOfLines={1}>
+                  {section.title}
+                </Text>
+                <TintPill
+                  label={String(section.count)}
+                  style={styles.countPill}
+                />
+                <View style={styles.spacer} />
+                <MaterialCommunityIcons
+                  name={section.open ? "chevron-up" : "chevron-down"}
+                  size={24}
+                  color={color.ink}
+                />
+              </Pressable>
+            )}
+            renderItem={({ item }) => {
+              const markers = markersById.get(item.id);
+              return (
+                <View style={styles.row}>
+                  <InventoryEntryRow
+                    name={item.name}
+                    meta={markers?.meta}
+                    trailing={
+                      markers?.price ? (
+                        <Text style={styles.lastPrice}>{markers.price}</Text>
+                      ) : null
+                    }
+                    onPress={() => handleOpenIngredientDetails(item)}
+                    actionsLabel={item.name}
+                  />
+                </View>
+              );
+            }}
+          />
+        </View>
       )}
 
       <IngredientModal
@@ -466,6 +479,9 @@ const useStyles = makeStyles((color) => ({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  listArea: {
+    flex: 1,
   },
   list: {
     paddingHorizontal: space.lg,

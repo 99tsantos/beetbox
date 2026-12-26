@@ -45,6 +45,7 @@ import { useAppCurrency } from "../hooks/useAppCurrency";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
+import { useTabTip } from "../hooks/useTabTip";
 import type { TranslationDictionary } from "../i18n";
 import { focusInput } from "../lib/focusInput";
 import { formatMoney } from "../lib/money";
@@ -70,9 +71,8 @@ export default function ShoppingListScreen({
     error: listError,
     refetch: refetchList,
   } = useCurrentShoppingListQuery(t.shoppingList.defaultName);
-  const { data: estimate = null } = useShoppingListEstimate(
-    currentList?.id ?? null,
-  );
+  const { data: estimate = null, isLoading: estimateLoading } =
+    useShoppingListEstimate(currentList?.id ?? null);
   const shoppingListId = currentList?.id ?? null;
   const entries: ShoppingListEntry[] = currentList?.entries ?? [];
   const [searchText, setSearchText] = useState("");
@@ -106,6 +106,19 @@ export default function ShoppingListScreen({
     resetCreateSheet,
     openCreateSheet,
   } = useIngredientCreateSheet();
+
+  // Waits for the estimate: its total makes the header taller.
+  useTabTip({
+    id: "shoppingList",
+    ready:
+      !loading &&
+      !estimateLoading &&
+      !listError &&
+      !searchText &&
+      !createSheetOpen,
+    targetRef: searchRef,
+    onPressTarget: () => focusInput(searchRef),
+  });
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, entries);
 

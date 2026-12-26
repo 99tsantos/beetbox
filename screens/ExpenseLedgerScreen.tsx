@@ -1,6 +1,14 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
-import { Pressable, SectionList, Text, TextInput, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import {
+  Pressable,
+  SectionList,
+  Text,
+  TextInput,
+  type TextInputInstance,
+  View,
+  type ViewInstance,
+} from "react-native";
 
 import type { Expense } from "../apis/expenses";
 import type { Ingredient } from "../apis/ingredients";
@@ -22,7 +30,9 @@ import {
   useIngredientsQuery,
 } from "../hooks/queries/useIngredients";
 import { useAppCurrency } from "../hooks/useAppCurrency";
+import { useTabTip } from "../hooks/useTabTip";
 import type { TranslationDictionary } from "../i18n";
+import { focusInput } from "../lib/focusInput";
 import { formatMoney } from "../lib/money";
 import { parsePriceInput } from "../lib/parsePrice";
 import { showApiError, showSuccess } from "../lib/toast";
@@ -85,6 +95,8 @@ export default function ExpenseLedgerScreen({
   // Add-form state: amount typed as text (parsed on submit), and the
   // optional ingredient/store links as name text + selected object.
   const [amountText, setAmountText] = useState("");
+  const amountRef = useRef<TextInputInstance>(null);
+  const listRef = useRef<ViewInstance>(null);
   const [ingredientSearch, setIngredientSearch] = useState("");
   const [selectedIngredient, setSelectedIngredient] =
     useState<Ingredient | null>(null);
@@ -92,6 +104,14 @@ export default function ExpenseLedgerScreen({
   const [selectedStore, setSelectedStore] = useState<Supermarket | null>(null);
   const [noteText, setNoteText] = useState("");
   const [pendingDelete, setPendingDelete] = useState<Expense | null>(null);
+
+  useTabTip({
+    id: "expenses",
+    ready: !monthLoading && !monthError && !amountText,
+    targetRef: amountRef,
+    viewportRef: listRef,
+    onPressTarget: () => focusInput(amountRef),
+  });
 
   const currentMonth = monthKey(new Date());
   const nextMonthDisabled = month >= currentMonth;
@@ -230,154 +250,158 @@ export default function ExpenseLedgerScreen({
     <View style={styles.container}>
       <ScreenHeader title={t.nav.expenses} />
 
-      <SectionList
-        sections={sections}
-        keyExtractor={(row) => row.id}
-        renderItem={renderRow}
-        renderSectionHeader={({ section }) => (
-          <Text style={styles.dayHeader}>{section.title}</Text>
-        )}
-        contentContainerStyle={styles.listContent}
-        ListHeaderComponent={
-          <>
-            <View style={styles.monthNav}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.expenses.previousMonth}
-                onPress={() => setMonth((value) => shiftMonth(value, -1))}
-                style={styles.monthArrow}
-              >
-                <MaterialCommunityIcons
-                  name="chevron-left"
-                  size={22}
-                  color={color.ink}
-                />
-              </Pressable>
-              <Text style={styles.monthLabel}>
-                {formatMonthLabel(month, t.locale)}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.expenses.nextMonth}
-                onPress={() =>
-                  setMonth((value) =>
-                    nextMonthDisabled ? value : shiftMonth(value, 1),
-                  )
-                }
-                disabled={nextMonthDisabled}
-                style={[
-                  styles.monthArrow,
-                  nextMonthDisabled && styles.monthArrowDisabled,
-                ]}
-              >
-                <MaterialCommunityIcons
-                  name="chevron-right"
-                  size={22}
-                  color={nextMonthDisabled ? color.inkMuted : color.ink}
-                />
-              </Pressable>
-            </View>
-
-            <View style={styles.totalCard}>
-              {monthLoading ? (
-                <Text style={styles.totalPending}>{t.common.loading}</Text>
-              ) : monthError ? (
-                <ErrorBanner
-                  message={t.common.errors.requestFailed}
-                  retryLabel={t.common.errors.retry}
-                  onRetry={() => void refetchMonth()}
-                />
-              ) : (
-                <>
-                  <Text style={styles.totalValue}>
-                    {totalsLabel || formatMoney(0, currency ?? "EUR", t.locale)}
-                  </Text>
-                  <Text style={styles.totalCaption}>
-                    {t.expenses.monthCaption.replace(
-                      "{count}",
-                      String(data?.rows.length ?? 0),
-                    )}
-                  </Text>
-                </>
-              )}
-            </View>
-
-            <View style={styles.addField}>
-              <Text style={styles.addFieldTitle}>{t.expenses.addTitle}</Text>
-              <View style={styles.addAmountRow}>
-                <TextInput
-                  style={styles.amountInput}
-                  value={amountText}
-                  onChangeText={setAmountText}
-                  placeholder={t.expenses.amountPlaceholder}
-                  placeholderTextColor={color.inkPlaceholder}
-                  keyboardType="decimal-pad"
-                />
+      <View ref={listRef} style={styles.listArea}>
+        <SectionList
+          sections={sections}
+          keyExtractor={(row) => row.id}
+          renderItem={renderRow}
+          renderSectionHeader={({ section }) => (
+            <Text style={styles.dayHeader}>{section.title}</Text>
+          )}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <>
+              <View style={styles.monthNav}>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => void handleAdd()}
-                  disabled={!currency || isSubmitting}
+                  accessibilityLabel={t.expenses.previousMonth}
+                  onPress={() => setMonth((value) => shiftMonth(value, -1))}
+                  style={styles.monthArrow}
+                >
+                  <MaterialCommunityIcons
+                    name="chevron-left"
+                    size={22}
+                    color={color.ink}
+                  />
+                </Pressable>
+                <Text style={styles.monthLabel}>
+                  {formatMonthLabel(month, t.locale)}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.expenses.nextMonth}
+                  onPress={() =>
+                    setMonth((value) =>
+                      nextMonthDisabled ? value : shiftMonth(value, 1),
+                    )
+                  }
+                  disabled={nextMonthDisabled}
                   style={[
-                    styles.addButton,
-                    (!currency || isSubmitting) && styles.addButtonDisabled,
+                    styles.monthArrow,
+                    nextMonthDisabled && styles.monthArrowDisabled,
                   ]}
                 >
-                  <Text style={styles.addButtonText}>
-                    {isSubmitting ? t.expenses.adding : t.expenses.add}
-                  </Text>
+                  <MaterialCommunityIcons
+                    name="chevron-right"
+                    size={22}
+                    color={nextMonthDisabled ? color.inkMuted : color.ink}
+                  />
                 </Pressable>
               </View>
-              <IngredientTypeahead
-                t={t}
-                ingredients={ingredients}
-                value={ingredientSearch}
-                onChangeText={(text) => {
-                  setIngredientSearch(text);
-                  if (selectedIngredient) setSelectedIngredient(null);
-                }}
-                onSelect={(ingredient) => {
-                  setSelectedIngredient(ingredient);
-                  setIngredientSearch(ingredient.name);
-                }}
-                onCreate={(name) => void handleCreateIngredient(name)}
-                maxResults={5}
-                context="expense"
-                style={styles.inlineField}
-              />
-              <SupermarketCombobox
-                value={storeSearch}
-                onChangeText={(text) => {
-                  setStoreSearch(text);
-                  if (selectedStore) setSelectedStore(null);
-                }}
-                selectedId={selectedStore?.id ?? null}
-                onSelect={(supermarket) => {
-                  setSelectedStore(supermarket);
-                  setStoreSearch(supermarket?.name ?? "");
-                }}
-                placeholder={t.expenses.storePlaceholder}
-                style={styles.inlineField}
-              />
-              <TextInput
-                style={styles.noteInput}
-                value={noteText}
-                onChangeText={setNoteText}
-                placeholder={t.expenses.notePlaceholder}
-                placeholderTextColor={color.inkPlaceholder}
-                maxLength={80}
-              />
-              <Text style={styles.addFieldHint}>{t.expenses.addHint}</Text>
-            </View>
 
-            {data && data.rows.length === 0 ? (
-              <EmptyState
-                mascot={<Herb pose="coin" size={110} />}
-                message={t.expenses.emptyMonth}
-              />
-            ) : null}
-          </>
-        }
-      />
+              <View style={styles.totalCard}>
+                {monthLoading ? (
+                  <Text style={styles.totalPending}>{t.common.loading}</Text>
+                ) : monthError ? (
+                  <ErrorBanner
+                    message={t.common.errors.requestFailed}
+                    retryLabel={t.common.errors.retry}
+                    onRetry={() => void refetchMonth()}
+                  />
+                ) : (
+                  <>
+                    <Text style={styles.totalValue}>
+                      {totalsLabel ||
+                        formatMoney(0, currency ?? "EUR", t.locale)}
+                    </Text>
+                    <Text style={styles.totalCaption}>
+                      {t.expenses.monthCaption.replace(
+                        "{count}",
+                        String(data?.rows.length ?? 0),
+                      )}
+                    </Text>
+                  </>
+                )}
+              </View>
+
+              <View style={styles.addField}>
+                <Text style={styles.addFieldTitle}>{t.expenses.addTitle}</Text>
+                <View style={styles.addAmountRow}>
+                  <TextInput
+                    ref={amountRef}
+                    style={styles.amountInput}
+                    value={amountText}
+                    onChangeText={setAmountText}
+                    placeholder={t.expenses.amountPlaceholder}
+                    placeholderTextColor={color.inkPlaceholder}
+                    keyboardType="decimal-pad"
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void handleAdd()}
+                    disabled={!currency || isSubmitting}
+                    style={[
+                      styles.addButton,
+                      (!currency || isSubmitting) && styles.addButtonDisabled,
+                    ]}
+                  >
+                    <Text style={styles.addButtonText}>
+                      {isSubmitting ? t.expenses.adding : t.expenses.add}
+                    </Text>
+                  </Pressable>
+                </View>
+                <IngredientTypeahead
+                  t={t}
+                  ingredients={ingredients}
+                  value={ingredientSearch}
+                  onChangeText={(text) => {
+                    setIngredientSearch(text);
+                    if (selectedIngredient) setSelectedIngredient(null);
+                  }}
+                  onSelect={(ingredient) => {
+                    setSelectedIngredient(ingredient);
+                    setIngredientSearch(ingredient.name);
+                  }}
+                  onCreate={(name) => void handleCreateIngredient(name)}
+                  maxResults={5}
+                  context="expense"
+                  style={styles.inlineField}
+                />
+                <SupermarketCombobox
+                  value={storeSearch}
+                  onChangeText={(text) => {
+                    setStoreSearch(text);
+                    if (selectedStore) setSelectedStore(null);
+                  }}
+                  selectedId={selectedStore?.id ?? null}
+                  onSelect={(supermarket) => {
+                    setSelectedStore(supermarket);
+                    setStoreSearch(supermarket?.name ?? "");
+                  }}
+                  placeholder={t.expenses.storePlaceholder}
+                  style={styles.inlineField}
+                />
+                <TextInput
+                  style={styles.noteInput}
+                  value={noteText}
+                  onChangeText={setNoteText}
+                  placeholder={t.expenses.notePlaceholder}
+                  placeholderTextColor={color.inkPlaceholder}
+                  maxLength={80}
+                />
+                <Text style={styles.addFieldHint}>{t.expenses.addHint}</Text>
+              </View>
+
+              {data && data.rows.length === 0 ? (
+                <EmptyState
+                  mascot={<Herb pose="coin" size={110} />}
+                  message={t.expenses.emptyMonth}
+                />
+              ) : null}
+            </>
+          }
+        />
+      </View>
 
       <ConfirmDialog
         visible={pendingDelete !== null}
@@ -511,6 +535,9 @@ const useStyles = makeStyles((color) => ({
     color: color.inkMuted,
     marginTop: space.sm,
     marginBottom: space.sm,
+  },
+  listArea: {
+    flex: 1,
   },
   listContent: {
     paddingHorizontal: space.lg,

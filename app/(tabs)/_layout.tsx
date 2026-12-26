@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
+import { useTips } from "@/components/tips/TipsProvider";
 import { useT } from "@/i18n/LanguageProvider";
 import { makeStyles, useTheme } from "../../theme/ThemeProvider";
 import { size, space, text } from "../../theme/tokens";
@@ -30,6 +31,7 @@ export default function TabLayout() {
   const pathname = usePathname();
   const router = useRouter();
   const t = useT();
+  const tipOpen = useTips().openTip !== null;
 
   // Settings belongs to no tab, so nothing is highlighted there.
   const activeTab: TabId | null = pathname.startsWith("/settings")
@@ -61,7 +63,8 @@ export default function TabLayout() {
   };
 
   return (
-    <View style={styles.container}>
+    // A first-visit tip covers the app, so screen readers skip what's behind it.
+    <View style={styles.container} aria-hidden={tipOpen || undefined}>
       <View style={styles.screenContent}>
         <Tabs
           // Back returns to the previous screen, not the first tab.

@@ -38,6 +38,7 @@ import {
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
+import { useTabTip } from "../hooks/useTabTip";
 import { useT } from "../i18n/LanguageProvider";
 import { focusInput } from "../lib/focusInput";
 import { showApiError, showSuccess } from "../lib/toast";
@@ -103,6 +104,13 @@ export default function PantryScreen() {
     resetCreateSheet,
     openCreateSheet,
   } = useIngredientCreateSheet();
+
+  useTabTip({
+    id: "pantry",
+    ready: !loading && !hasError && !searchText && !createSheetOpen,
+    targetRef: searchRef,
+    onPressTarget: () => focusInput(searchRef),
+  });
 
   const ingredientStatusMap = useIngredientStatusMap(
     entries,

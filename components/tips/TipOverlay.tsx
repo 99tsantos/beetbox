@@ -237,7 +237,9 @@ function OpenTip({ tip, onClose }: { tip: Tip; onClose: () => void }) {
               }),
             ]}
           >
-            {mascots[tip.id]}
+            <View style={tip.id === "pantry" && styles.peeking}>
+              {mascots[tip.id]}
+            </View>
             <View style={styles.cardBody}>
               <Text ref={messageRef} style={styles.message}>
                 {message}
@@ -314,6 +316,11 @@ const useStyles = makeStyles((color) => ({
     padding: space.lg,
     borderRadius: radius.lg,
     backgroundColor: color.raised,
+  },
+  // This pose is cut off flat, so it leans over the card's bottom edge.
+  peeking: {
+    alignSelf: "flex-end",
+    marginBottom: -space.lg,
   },
   cardBody: {
     flex: 1,
