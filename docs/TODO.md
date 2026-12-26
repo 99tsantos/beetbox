@@ -54,10 +54,6 @@ Goal: put food the user actually wants in front of them at the two moments they 
 - [ ] **Cook mode:** step through `RecipeStep` rows one at a time.
 - [ ] Later: `Recipe.isFavorite` / `rating`.
 
-### Shopping list
-
-- [ ] **Checked rows:** strike through and/or sort them to the bottom.
-
 ### First run and mascots
 
 Rules in DECISIONS.md (Design system, First run). Work in this order; each step is usable on its own. The poses for these steps are already drawn in `components/mascots/` (`BestBuds`: cheekToCheek, cart, highFive, home; `Herb`: standing, listDone, cooking; `Beet`: standing, peeking).
