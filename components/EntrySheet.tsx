@@ -153,6 +153,9 @@ const useStyles = makeStyles((color) => ({
     maxHeight: "85%",
   },
   sheet: {
+    // Stay inside the wrapper's maxHeight, so long content scrolls instead of
+    // running off the screen.
+    flexShrink: 1,
     backgroundColor: color.raised,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
