@@ -20,6 +20,7 @@ import { pantryKeys } from "./usePantry";
 export const shoppingListKeys = {
   all: ["shopping-lists"] as const,
   current: ["shopping-lists", "current"] as const,
+  estimates: ["shopping-lists", "estimate"] as const,
   estimate: (id: string) => ["shopping-lists", "estimate", id] as const,
 };
 
@@ -155,9 +156,17 @@ export function useUpdateShoppingListEntry() {
     },
     // Only the last one in flight refetches: an earlier refetch would show
     // the server's old value for ticks it hasn't received yet.
-    onSettled: () => {
+    onSettled: (_data, _error, { payload }) => {
+      // The estimate prices the whole list, ticked or not.
+      if (payload.checked === undefined) {
+        void queryClient.invalidateQueries({
+          queryKey: shoppingListKeys.estimates,
+        });
+      }
       if (queryClient.isMutating({ mutationKey: updateEntryKey }) === 1) {
-        invalidateShoppingLists(queryClient);
+        void queryClient.invalidateQueries({
+          queryKey: shoppingListKeys.current,
+        });
       }
     },
   });
