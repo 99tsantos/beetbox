@@ -61,23 +61,24 @@ export const startOfUtcDay = (date: Date): Date => {
   return start;
 };
 
-const observationWhere = (
-  input: Omit<PriceObservationInput, "isPromo">,
+// Everything logged since `observedAfter` that competes for the same "current
+// price" slot (see currentPriceGroupKey).
+const sameGroupWhere = (
+  input: PriceObservationInput,
   observedAfter: Date,
 ): Prisma.IngredientPriceWhereInput => ({
   ingredientId: input.ingredientId,
   supermarketId: input.supermarketId,
-  priceMinor: input.priceMinor,
-  currency: input.currency,
   packQty: input.packQty ?? null,
   packUnit: input.packUnit ?? null,
   brand: normalizeBrand(input.brand),
   observedAt: { gte: observedAfter },
 });
 
-// Insert-only write. If the exact same observation (ingredient + supermarket
-// + pack + brand + price + currency) was already logged today, return the
-// existing row instead of creating a duplicate.
+// Insert-only write. If today's latest observation for this ingredient +
+// supermarket + pack + brand already says the same thing (price, currency,
+// promo), return it instead of creating a duplicate. Only the latest counts:
+// 3.49, then a mistyped 3.94, then 3.49 again must make 3.49 current.
 //
 // Call it inside `prisma.$transaction`: a transaction-scoped advisory lock on
 // (ingredient, supermarket) makes the check-then-insert atomic, so two
@@ -91,11 +92,18 @@ export const logPriceObservation = async (
   const lockKey = `price:${input.ingredientId}|${input.supermarketId}`;
   await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
-  const existing = await db.ingredientPrice.findFirst({
-    where: observationWhere(input, startOfUtcDay(now)),
+  const latest = await db.ingredientPrice.findFirst({
+    where: sameGroupWhere(input, startOfUtcDay(now)),
     orderBy: { observedAt: "desc" },
   });
-  if (existing) return existing;
+  if (
+    latest &&
+    latest.priceMinor === input.priceMinor &&
+    latest.currency === input.currency &&
+    (latest.isPromo ?? false) === (input.isPromo ?? false)
+  ) {
+    return latest;
+  }
 
   return db.ingredientPrice.create({
     data: {
