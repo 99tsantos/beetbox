@@ -3,9 +3,7 @@ import { type ComponentProps, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
-import ESFlagIcon from "../components/icons/ESFlagIcon";
-import PTFlagIcon from "../components/icons/PTFlagIcon";
-import UKFlagIcon from "../components/icons/UKFlagIcon";
+import LanguageFlag from "../components/icons/LanguageFlag";
 import ScreenHeader from "../components/ScreenHeader";
 import type { LanguageCode } from "../i18n";
 import { useLanguage, useT } from "../i18n/LanguageProvider";
@@ -114,17 +112,6 @@ export default function SettingsScreen({
 
           {options.map((option) => {
             const isSelected = language === option.value;
-            let FlagIcon = UKFlagIcon;
-            switch (option.value) {
-              case "pt":
-                FlagIcon = PTFlagIcon;
-                break;
-              case "es":
-                FlagIcon = ESFlagIcon;
-                break;
-              default:
-                FlagIcon = UKFlagIcon;
-            }
 
             return (
               <Pressable
@@ -141,7 +128,7 @@ export default function SettingsScreen({
                 </View>
 
                 <View style={styles.flagWrap}>
-                  <FlagIcon style={styles.flagImage} />
+                  <LanguageFlag language={option.value} />
                 </View>
 
                 <Text style={styles.optionText}>{option.label}</Text>
@@ -393,9 +380,6 @@ const useStyles = makeStyles((color) => ({
     height: 20,
     borderRadius: radius.xs,
     overflow: "hidden",
-  },
-  flagImage: {
-    borderRadius: radius.xs,
   },
   optionText: {
     ...text.bodyStrong,

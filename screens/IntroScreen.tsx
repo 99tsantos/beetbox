@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type NativeScrollEvent,
@@ -10,16 +11,17 @@ import {
 } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
+import LanguageFlag from "../components/icons/LanguageFlag";
 import BestBuds from "../components/mascots/BestBuds";
 import Herb from "../components/mascots/Herb";
 import type { LanguageCode } from "../i18n";
 import { useLanguage, useT } from "../i18n/LanguageProvider";
-import { makeStyles } from "../theme/ThemeProvider";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
 
 const MASCOT_SIZE = 200;
 const CONTENT_MAX_WIDTH = 420;
-/** Next ignores presses this long (ms) after a page change. */
+/** The forward arrow ignores presses this long (ms) after a page change. */
 const DOUBLE_TAP_GUARD = 400;
 
 const LANGUAGES: LanguageCode[] = ["en", "es", "pt"];
@@ -40,10 +42,11 @@ type IntroPage = {
   extra?: ReactNode;
 };
 
-/** What the app does, in three pages: swipe, or press Next (a mouse can't swipe). */
+/** What the app does, in three pages: swipe, or use the arrows (a mouse can't swipe). */
 export default function IntroScreen({ replay, onFinish }: IntroScreenProps) {
   const t = useT();
   const styles = useStyles();
+  const { color } = useTheme();
   const reduceMotion = useReducedMotion();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
@@ -73,6 +76,7 @@ export default function IntroScreen({ replay, onFinish }: IntroScreenProps) {
       extra: <Text style={styles.secondary}>{t.intro.cookPrices}</Text>,
     },
   ];
+  const isFirst = page === 0;
   const isLast = page === pages.length - 1;
 
   // Pages are as wide as the window: keep the same one in view on a resize.
@@ -100,7 +104,14 @@ export default function IntroScreen({ replay, onFinish }: IntroScreenProps) {
     }
   };
 
-  const handleNext = () => {
+  const scrollToPage = (target: number) => {
+    scrollRef.current?.scrollTo({
+      x: target * width,
+      animated: !reduceMotion,
+    });
+  };
+
+  const handleForward = () => {
     // The second tap of a double tap would act on the page that just arrived,
     // and on the last one that closes the intro unread.
     if (Date.now() - pageChangedAtRef.current < DOUBLE_TAP_GUARD) {
@@ -110,10 +121,7 @@ export default function IntroScreen({ replay, onFinish }: IntroScreenProps) {
       onFinish();
       return;
     }
-    scrollRef.current?.scrollTo({
-      x: (page + 1) * width,
-      animated: !reduceMotion,
-    });
+    scrollToPage(page + 1);
   };
 
   return (
@@ -175,18 +183,47 @@ export default function IntroScreen({ replay, onFinish }: IntroScreenProps) {
             />
           ))}
         </View>
-        <Pressable
-          onPress={handleNext}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.button,
-            pressed && styles.buttonPressed,
-          ]}
-        >
-          <Text style={styles.buttonText}>
-            {!isLast ? t.intro.next : replay ? t.intro.done : t.auth.signIn}
-          </Text>
-        </Pressable>
+        <View style={styles.controls}>
+          {isFirst ? null : (
+            <Pressable
+              onPress={() => scrollToPage(page - 1)}
+              accessibilityRole="button"
+              accessibilityLabel={t.common.back}
+              style={({ pressed }) => [
+                styles.back,
+                pressed && styles.backPressed,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="arrow-left"
+                size={size.icon}
+                color={color.ink}
+              />
+            </Pressable>
+          )}
+          <Pressable
+            onPress={handleForward}
+            accessibilityRole="button"
+            accessibilityLabel={isLast ? undefined : t.intro.next}
+            style={({ pressed }) => [
+              styles.forward,
+              isLast && styles.finish,
+              pressed && styles.forwardPressed,
+            ]}
+          >
+            {isLast ? (
+              <Text style={styles.finishText}>
+                {replay ? t.intro.done : t.auth.signIn}
+              </Text>
+            ) : (
+              <MaterialCommunityIcons
+                name="arrow-right"
+                size={size.icon}
+                color={color.onAccent}
+              />
+            )}
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -212,6 +249,7 @@ function LanguageSwitch() {
             accessibilityState={{ checked: selected }}
             style={[styles.language, selected && styles.languageSelected]}
           >
+            <LanguageFlag language={code} />
             <Text
               style={[
                 styles.languageText,
@@ -286,7 +324,8 @@ const useStyles = makeStyles((color) => ({
     marginTop: space.sm,
   },
   language: {
-    minWidth: size.touch,
+    flexDirection: "row",
+    gap: space.sm,
     minHeight: size.touch,
     alignItems: "center",
     justifyContent: "center",
@@ -329,17 +368,40 @@ const useStyles = makeStyles((color) => ({
   dotActive: {
     backgroundColor: color.fill,
   },
-  button: {
+  controls: {
+    flexDirection: "row",
+    gap: space.md,
+  },
+  back: {
+    width: size.touch,
     minHeight: size.touch,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+  },
+  backPressed: {
+    backgroundColor: color.tintPressed,
+  },
+  forward: {
+    width: size.touch,
+    minHeight: size.touch,
+    marginLeft: "auto",
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.md,
     backgroundColor: color.accent,
   },
-  buttonPressed: {
+  forwardPressed: {
     backgroundColor: color.accentPressed,
   },
-  buttonText: {
+  // The last page's main action, filling the row beside the back arrow.
+  finish: {
+    width: "auto",
+    flex: 1,
+  },
+  finishText: {
     ...text.button,
     color: color.onAccent,
   },
