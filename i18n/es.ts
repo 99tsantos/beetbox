@@ -100,6 +100,22 @@ export const es: Dictionary = {
       demoBlocked: "No disponible en la demo.",
     },
   },
+  // Shown before sign-in on a new device (screens/IntroScreen.tsx).
+  intro: {
+    welcomeBody:
+      "Tu cocina en un solo sitio: lo que tienes, lo que necesitas y lo que puedes cocinar.",
+    planTitle: "Planifica la compra",
+    planBody:
+      "Controla tu despensa y prepara la lista de la compra. Al terminar, lo que compraste pasa a la despensa.",
+    cookTitle: "Cocina con lo que tienes",
+    cookBody:
+      "Guarda recetas o impórtalas desde un enlace y mira qué te falta. Marca «Ya cociné» cuando la cena esté lista.",
+    cookPrices: "También recuerda lo que pagaste en cada supermercado.",
+    next: "Siguiente",
+    skip: "Saltar",
+    done: "Listo",
+    pageOf: "Página {page} de {total}",
+  },
   auth: {
     signInTitle: "Bienvenido de nuevo",
     signInSubtitle: "Inicia sesión para mantener tu cocina sincronizada.",

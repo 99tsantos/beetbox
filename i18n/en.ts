@@ -97,6 +97,22 @@ export const en = {
       demoBlocked: "Not available in the demo.",
     },
   },
+  // Shown before sign-in on a new device (screens/IntroScreen.tsx).
+  intro: {
+    welcomeBody:
+      "Your kitchen in one place: what you have, what you need and what to cook.",
+    planTitle: "Plan the shop",
+    planBody:
+      "Keep track of your pantry and build your shopping list. Finish the trip and what you bought goes to the pantry.",
+    cookTitle: "Cook what you have",
+    cookBody:
+      "Save recipes or import them from a link, and see what's missing. Tap \"I cooked this\" when dinner's done.",
+    cookPrices: "It also remembers what you paid, store by store.",
+    next: "Next",
+    skip: "Skip",
+    done: "Done",
+    pageOf: "Page {page} of {total}",
+  },
   auth: {
     signInTitle: "Welcome back",
     signInSubtitle: "Sign in to keep your kitchen in sync.",

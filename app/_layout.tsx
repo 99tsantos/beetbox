@@ -191,6 +191,9 @@ function RootContent() {
               <Stack.Protected guard={!session}>
                 <Stack.Screen name="sign-in" />
               </Stack.Protected>
+              {/* Open to both: Settings replays it. Last, so it is never the
+                  screen the router falls back to. */}
+              <Stack.Screen name="intro" />
             </Stack>
           </SafeAreaView>
         </SafeAreaView>
