@@ -17,6 +17,7 @@ import {
 // import { parsePriceInput } from "../lib/parsePrice";
 import type { PriceCurrency } from "../apis/ingredients";
 import type { ProductStockActions } from "../hooks/useProductStockActions";
+import { useSheetNotice } from "../hooks/useSheetNotice";
 import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
 import type { TranslationDictionary } from "../i18n";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
@@ -26,6 +27,7 @@ import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "./PriceCaptureEditor";
 import ProductStockButtons from "./ProductStockButtons";
+import SheetNotice from "./SheetNotice";
 // PRICE_HIDDEN: only used by the hidden price inputs.
 // import FormInput from "./FormInput";
 
@@ -119,6 +121,7 @@ export default function IngredientModal({
   const styles = useStyles();
   const { color } = useTheme();
   const slideIn = useSheetSlideIn(visible);
+  const notice = useSheetNotice(visible, mode);
   // PRICE_HIDDEN: price validation state unused while the price UI is hidden.
   // const [priceErrorMessage, setPriceErrorMessage] = useState<string | null>(
   //   null,
@@ -227,6 +230,7 @@ export default function IngredientModal({
           <Animated.View style={[styles.sheet, slideIn]}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{title}</Text>
+            <SheetNotice notice={notice} />
 
             <ScrollView
               contentContainerStyle={styles.form}
