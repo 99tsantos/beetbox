@@ -11,7 +11,7 @@ How to use this file:
 ## Next up
 
 - [ ] **Products row content (Q8).** A provisional version is on screen (`27968df`: staple marker · "in pantry: 2 kg + 1x", newest price on the right, no age). Decide whether to keep it, trim it, or revert the commit.
-- [ ] **First run and mascots** (Features below). The mascots, the empty/error states and the tips are in; the intro is next.
+- [ ] **First run and mascots** (Features below). The mascots, the empty/error states, the tips and the intro are in; the splash is next.
 - [ ] **Device test pass** (below). Several shipped features have only been checked on web.
 
 ## Features
@@ -57,7 +57,6 @@ Goal: put food the user actually wants in front of them at the two moments they 
 
 Rules in DECISIONS.md (Design system, First run). Work in this order; each step is usable on its own. The poses for these steps are already drawn in `components/mascots/` (`BestBuds`: cheekToCheek, cart, highFive, home; `Herb`: standing, listDone, cooking; `Beet`: standing, peeking).
 
-- [ ] **Intro + sign-in split:** three swipeable pages (Welcome: best buds + language switch; Plan: Herb pushing the cart with Beet in it, `<BestBuds pose="cart" />`; Cook: Herb as chef, prices one secondary line) ending in Try the demo / Sign in; the form moves to its own screen. Intro-seen flag per device. "Show tips again" in Settings becomes "Replay intro & tips".
 - [ ] **Splash:** install `expo-splash-screen` (icon on `#203828`), hold it until session + fonts are ready, then the JS brand moment (best buds + `beetbox`, ≤1.2 s, cold start only, tap to skip, static under Reduce Motion) replacing the `ActivityIndicator` screen in `app/_layout.tsx`. After 3 s without a server answer it says "waking up the server…".
 - [ ] **Celebrations:** mascot toast with a small hop on "Finish trip" (Herb) and "Cooked it" (Beet).
 - [ ] **Idle peek:** sleepy mascot slides in after 5 min without a touch; once per app session, main tabs only (not forms, sheets, recipe detail, cook mode, intro); tap to dismiss.
@@ -70,7 +69,7 @@ Recruiters reach the app in one tap with no form.
 
 - [ ] (a) Turn off "Allow new users to sign up" in Supabase.
 - [ ] (b) One demo user with seeded data rich enough to show the charts (pantry, recipes, a list, a few months of price history); extend the re-runnable `backend/prisma/seed.ts`.
-- [ ] (c) "Try the demo" button using the demo credentials (public by design; per-household scoping keeps real data separate). It lives on the last intro page (First run above); until that ships, put it on the sign-in screen.
+- [ ] (c) "Try the demo" button using the demo credentials (public by design; per-household scoping keeps real data separate). It goes on the last page of `screens/IntroScreen.tsx`, next to Sign in.
 - [ ] (d) Nightly reset that re-runs the seed for the demo user only.
 - [ ] (e) Hosted web build as the CV link; confirm the Vercel deployment is live.
 - [ ] (f) Render cold start (~1 min): set up the cron-job.org ping on `/health` (every 14 min, 08:00–24:00 Lisbon; see DECISIONS.md, Engineering). Can be done any time. The "waking up the server" message comes with the splash (First run above).
@@ -126,7 +125,8 @@ Shipped but only checked on web. Delete a line once you've seen it work on the p
 
 - [ ] Mascots: white outline and text ("beetbox", "?", "z") look right on Android, light and dark
 - [ ] Empty screens: the button opens the keyboard on the search field, also a second time after closing it with the back button, and the mascot still fits
-- [ ] First-visit tips: the bright spot sits exactly on the search field, "+" and amount field; tapping it opens the keyboard; the back button closes the tip; "Show tips again" in Settings brings them back
+- [ ] First-visit tips: the bright spot sits exactly on the search field, "+" and amount field; tapping it opens the keyboard; the back button closes the tip; "Replay intro & tips" in Settings brings them back
+- [ ] Intro: swiping between pages, the back button, every page fits; after signing in, back doesn't return to it
 - [ ] Product sheet: opens/closes with animation, keyboard doesn't cover fields
 - [ ] Price capture: on a list row, in the product sheet, on the product page
 - [ ] Price chart: ranges, €/kg toggle, promo markers, store table
