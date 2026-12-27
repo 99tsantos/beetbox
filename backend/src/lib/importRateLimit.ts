@@ -1,8 +1,6 @@
 // Per-user rate limits for recipe import (and household join, at the end). Sit on the import routes as a
 // preHandler, so they run AFTER the global auth hook and are keyed by
-// request.userId — never by IP. That ordering is the point: the global
-// per-IP limiter stays a coarse guard (see TODO Health Check about trustProxy
-// behind Render), while the routes decide per user, not per network.
+// request.userId, like the global limiter in server.ts.
 //
 // Two budgets: URL import fetches a remote page (≈1/30s, 20/day); paste
 // import is pure CPU over ≤20KB of text, so it only needs a loose guard.
