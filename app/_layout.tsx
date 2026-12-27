@@ -26,6 +26,7 @@ import {
   setOnUnauthorized,
   setSessionRefresher,
 } from "../apis/client";
+import { IntroProvider, useIntro } from "../components/IntroProvider";
 import TipOverlay from "../components/tips/TipOverlay";
 import { TipsProvider } from "../components/tips/TipsProvider";
 import { userEmailKey } from "../hooks/useUserEmail";
@@ -41,7 +42,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <LanguageProvider>
-        <RootContent />
+        <IntroProvider>
+          <RootContent />
+        </IntroProvider>
       </LanguageProvider>
     </ThemeProvider>
   );
@@ -52,6 +55,7 @@ function RootContent() {
   const { color } = useTheme();
   const t = useT();
   const { ready: languageReady } = useLanguage();
+  const { introSeen } = useIntro();
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   // On a font load error the app falls back to the system font.
@@ -152,7 +156,12 @@ function RootContent() {
     };
   }, [styles]);
 
-  if (!sessionReady || !languageReady || (!fontsLoaded && !fontError)) {
+  if (
+    !sessionReady ||
+    !languageReady ||
+    introSeen === null ||
+    (!fontsLoaded && !fontError)
+  ) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator
