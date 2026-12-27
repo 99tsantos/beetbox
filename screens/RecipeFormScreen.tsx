@@ -11,8 +11,10 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { ApiError } from "../apis/client";
 import { createIngredient, type Ingredient } from "../apis/ingredients";
 import BackButton from "../components/BackButton";
+import ErrorState from "../components/ErrorState";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import LoadingState from "../components/LoadingState";
@@ -68,9 +70,12 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const queryClient = useQueryClient();
   const { data: categories = [] } = useCategoriesQuery("RECIPE");
   const { data: ingredientCatalog = [] } = useIngredientsQuery();
-  const { data: editingRecipe, isLoading: recipeLoading } = useRecipeQuery(
-    mode === "edit" ? (recipeId ?? "") : "",
-  );
+  const {
+    data: editingRecipe,
+    isFetching: recipeFetching,
+    error: recipeError,
+    refetch: refetchRecipe,
+  } = useRecipeQuery(mode === "edit" ? (recipeId ?? "") : "");
   const createRecipeMutation = useCreateRecipe();
   const updateRecipeMutation = useUpdateRecipe();
   const createCategoryMutation = useCreateCategory();
@@ -98,7 +103,9 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     string | null
   >(null);
   const nextIngredientRowKey = useRef(1);
-  const [loading, setLoading] = useState(mode === "edit");
+  // Edit mode: the form opens only once the saved recipe is in it. Saving
+  // replaces every ingredient and step, so a blank form would erase them.
+  const [filled, setFilled] = useState(mode === "create");
   const [saving, setSaving] = useState(false);
   const [imageError, setImageError] = useState(false);
   const {
@@ -111,20 +118,10 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     openCreateSheet,
   } = useIngredientCreateSheet();
 
-  // Populate form once the recipe query resolves (edit mode)
+  // Fill the form once, from fresh data: a later background refetch must not
+  // replace what the user has typed.
   useEffect(() => {
-    if (mode === "edit" && !recipeLoading && !editingRecipe) {
-      setLoading(false);
-    }
-  }, [mode, recipeLoading, editingRecipe]);
-
-  useEffect(() => {
-    if (mode !== "edit" || !editingRecipe) {
-      if (mode !== "edit") {
-        setLoading(false);
-      }
-      return;
-    }
+    if (filled || recipeFetching || !editingRecipe) return;
     const recipe = editingRecipe;
     setTitle(recipe.title);
     setDescription(recipe.description ?? "");
@@ -157,8 +154,8 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           ],
     );
     nextIngredientRowKey.current = loadedIngredients.length + 1;
-    setLoading(false);
-  }, [mode, editingRecipe]);
+    setFilled(true);
+  }, [filled, recipeFetching, editingRecipe]);
 
   const handleAddStep = () => {
     setSteps((prev) => [...prev, { text: "" }]);
@@ -380,13 +377,28 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     }
   };
 
-  if (loading) {
+  if (!filled) {
+    const loading = recipeFetching || !!editingRecipe;
+    // Missing id in the URL, or a deleted / someone else's recipe.
+    const notFound =
+      !recipeError ||
+      (recipeError instanceof ApiError && recipeError.status === 404);
     return (
       <View style={styles.container}>
         <View style={styles.backRow}>
           <BackButton fallbackHref="/recipes" label={t.common.back} />
         </View>
-        <LoadingState label={t.common.loading} />
+        {loading ? (
+          <LoadingState label={t.common.loading} />
+        ) : notFound ? (
+          <Text style={styles.notFound}>{t.recipes.notFound}</Text>
+        ) : (
+          <ErrorState
+            t={t}
+            error={recipeError}
+            onRetry={() => void refetchRecipe()}
+          />
+        )}
       </View>
     );
   }
@@ -796,7 +808,7 @@ const useStyles = makeStyles((color) => ({
     flex: 1,
     backgroundColor: color.ground,
   },
-  loading: {
+  notFound: {
     textAlign: "center",
     marginTop: space.xxl,
     color: color.inkMuted,
