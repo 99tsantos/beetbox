@@ -37,7 +37,7 @@ How to use this file:
 
 ## Prices
 
-- **Prices are append-only observations.** Writes are INSERT-only; the route skips an identical observation (ingredient + store + pack + brand + price + currency) on the same UTC day and returns the existing row. [2026-10-29]
+- **Prices are append-only observations.** Writes are INSERT-only; the route skips an observation that repeats the latest one of the same UTC day for that ingredient + store + pack + brand (same price, currency and promo flag) and returns the existing row. Only the latest counts, so correcting a mistyped price back works. [2026-12-27]
 - **"Current price" = latest observation per (ingredient, store, normalized pack, brand),** defined once in `backend/src/lib/prices.ts`. No second definition in any consumer. [2026-10-29]
 - **Brand is an observable, not identity.** It lives only on the price observation and never affects recipes, pantry, list identity or totals. Exception: branded products that _are_ the food (Nutella, Coca-Cola) are their own ingredient. [2026-10-29]
 - **Brand matching is null-aware:** `null` matches only `null`; empty string → `null` at the route boundary. No `brandKey` column. [2026-10-29]
@@ -68,6 +68,8 @@ How to use this file:
 - **Unknown units pass through as raw text,** never guessed. [2026-11-08]
 - **URL fetch is locked down:** auth required, http(s) and standard ports only, DNS re-resolved per hop with private/loopback/link-local/CGNAT ranges blocked, ≤2 redirects, one 8 s deadline over the whole download, 2 MB cap, `text/html` only, no image fetches. [2026-11-29]
 - **Import has its own per-user rate limits,** applied after auth: URL 1/30 s and 20/day, paste 1/3 s and 200/day. In memory, single instance. The global per-IP limiter is only a coarse guard. [2026-12-05]
+- **Imported pages are hostile until parsed:** more than 500 open tags is refused before parsing, and page text is read with our own capped, single-pass walks in `backend/src/lib/recipeFeeders.ts`, not Cheerio's `.text()` / `.find()` / `.remove()` on many matches, whose cost explodes on crafted pages. [2026-12-27]
+- **Repeated ingredients add up** within a unit group ("200 g butter" + "50 g butter" = 250 g); an amount that can't be added goes to the note. [2026-12-27]
 - **No per-site support promise** in the copy: "works best on sites with structured recipe data; paste always works." [2026-11-08]
 
 ## Pantry and cooking
