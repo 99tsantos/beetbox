@@ -116,9 +116,7 @@ Recruiters reach the app in one tap with no form.
 
 ## Tooling and tests
 
-- [ ] **Package updates:** the packages `npm audit --omit=dev` lists (root and `backend/`), and the 8 that `npx expo install --check` reports.
-- [ ] **`start:all` must not migrate the hosted database.** It runs the DB setup against whatever `backend/.env` points at.
-- [ ] **Rate-limit requests without a valid login** separately from signed-in ones.
+- [ ] **Package warnings without a fix yet.** `npm audit --omit=dev` still lists Expo's and `react-native-svg`'s build/CSS helpers (root), and Prisma's command-line tool and `cheerio`'s parsers (`backend/`). None has a compatible update, and recipe import no longer uses `parse5`. Don't run `npm audit fix --force`: it downgrades Expo to 52 and `cheerio` to 0.22. Check again with the next Expo / Prisma / cheerio release.
 - [ ] **Crash reporting** for the app and the API.
 - [ ] **Tests with Jest.** Frontend `lib/`: `jest-expo` preset. Backend: own config for ESM/NodeNext TypeScript (`ts-jest` ESM preset + `moduleNameMapper` stripping `.js` from relative imports, run with `NODE_OPTIONS=--experimental-vm-modules`; expect this to be the fiddly part). Add `test` scripts and the CI step. First files:
   1. `backend/src/lib/prices.ts`: `estimatePackCount` (16 cases written in the 2026-11-28 session) + `pickCheapestPriceObservation`.
@@ -128,9 +126,8 @@ Recruiters reach the app in one tap with no form.
   5. Both `normalizeName` copies give identical output (case, accents, surrounding spaces; not plurals), until `shared/` lands.
 - [ ] **`buildServer()` split** (comes with route tests). Move everything in `backend/src/server.ts` except `listen()` into `src/app.ts` so tests can `app.inject()` in memory. Route tests later: sign HS256 tokens with `jose` against a fake `SUPABASE_JWT_SECRET`; Postgres service container + `prisma migrate deploy` in CI (also validates migrations).
 - [ ] **Faster phone testing loop.** SDK 58 is in, so Expo Go works again. Pick the loop: Expo Go for daily work (same Wi-Fi, or `npx expo start --tunnel`), EAS internal-distribution links instead of sending APKs, `expo-updates` + `eas update` for JS-only changes.
-- [ ] **Verify the rate limit behind Render's proxy.** The global limiter keys by request IP but Fastify `trustProxy` isn't configured. Check the IP Fastify sees in production, trust only the real proxy hops, and confirm separate clients don't share a bucket.
+- [ ] **Verify the logged-out limit on Render.** It counts by Cloudflare's `CF-Connecting-IP` header. After a deploy, send ~65 requests without a login from one network (the last ones should get 429) and check that another network still gets 401.
 - [ ] **Type-check `backend/prisma/seed.ts`, `prisma.config.ts` and `scripts/`.** `backend/tsconfig.json` only includes `src/**`, so CI never checks them (the demo plan relies on `seed.ts`). A second `tsconfig` with `noEmit`.
-- [ ] **`start:all` child processes.** `scripts/start-all.js` exits when either child exits but doesn't stop the other or forward signals. Forward signals, terminate the sibling, keep a failing exit code.
 
 ## Device test pass
 
