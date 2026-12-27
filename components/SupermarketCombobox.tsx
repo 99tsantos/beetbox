@@ -18,6 +18,8 @@ type SupermarketComboboxProps = {
   placeholder?: string;
   createLabel?: (name: string) => string;
   style?: StyleProp<ViewStyle>;
+  /** Gets load and create errors instead of a toast, which a sheet covers. */
+  onError?: (error: unknown) => void;
 };
 
 export default function SupermarketCombobox({
@@ -28,6 +30,7 @@ export default function SupermarketCombobox({
   placeholder,
   createLabel,
   style,
+  onError,
 }: SupermarketComboboxProps) {
   // Shared cache: a store created here shows up in every other picker and
   // in Settings without a reload.
@@ -35,17 +38,25 @@ export default function SupermarketCombobox({
   const createSupermarketMutation = useCreateSupermarket();
 
   useEffect(() => {
-    if (error) {
-      showApiError(error, getActiveTranslations().common.errors.requestFailed);
+    if (!error) return;
+    if (onError) {
+      onError(error);
+      return;
     }
-  }, [error]);
+    showApiError(error, getActiveTranslations().common.errors.requestFailed);
+  }, [error, onError]);
 
-  // Errors are caught and shown by SearchComboboxWithCreate.
   const handleCreate = async (name: string) => {
-    const created = await createSupermarketMutation.mutateAsync({
-      name: name.trim(),
-    });
-    onSelect(created);
+    try {
+      const created = await createSupermarketMutation.mutateAsync({
+        name: name.trim(),
+      });
+      onSelect(created);
+    } catch (createError) {
+      // Without onError, SearchComboboxWithCreate catches it and shows a toast.
+      if (!onError) throw createError;
+      onError(createError);
+    }
   };
 
   return (

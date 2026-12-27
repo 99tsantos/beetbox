@@ -12,6 +12,8 @@ export type Expense = {
   source: ExpenseSource;
   /** ESTIMATE rows carry the shopping-list name as their note. */
   note?: string | null;
+  ingredientId?: string | null;
+  supermarketId?: string | null;
   ingredient?: { name: string } | null;
   supermarket?: { name: string } | null;
   shoppingList?: { name: string } | null;
@@ -53,6 +55,21 @@ export const createExpense = (payload: {
 }): Promise<Expense> =>
   request<Expense>("/expenses", {
     method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+// Only MANUAL rows can be edited; the currency and date stay as logged.
+export const updateExpense = (
+  id: string,
+  payload: {
+    amountMinor?: number;
+    ingredientId?: string | null;
+    supermarketId?: string | null;
+    note?: string | null;
+  },
+): Promise<Expense> =>
+  request<Expense>(`/expenses/${id}`, {
+    method: "PATCH",
     body: JSON.stringify(payload),
   });
 

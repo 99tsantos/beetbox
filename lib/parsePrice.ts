@@ -1,4 +1,4 @@
-import { currencyExponent, minorFromMajor } from "./money";
+import { currencyExponent, majorFromMinor, minorFromMajor } from "./money";
 
 // Parsing a typed price is exactly one function here: input -> minor units.
 // If the text carries more decimal places than the currency allows, it is
@@ -21,4 +21,20 @@ export const parsePriceInput = (
   if (decimalCount > currencyExponent(currency)) return null;
 
   return minorFromMajor(Number(normalized), currency);
+};
+
+// Editable prefill text: the currency's fixed decimals and the app locale's
+// separator ("1,10" in pt, not "1.1"), no grouping, so parsePriceInput reads
+// it straight back.
+export const formatPriceInput = (
+  priceMinor: number,
+  currency: string,
+  locale: string,
+): string => {
+  const digits = currencyExponent(currency);
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: false,
+  }).format(majorFromMinor(priceMinor, currency));
 };

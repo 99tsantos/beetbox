@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createExpense, deleteExpense, getExpenses } from "../../apis/expenses";
+import {
+  createExpense,
+  deleteExpense,
+  getExpenses,
+  updateExpense,
+} from "../../apis/expenses";
 
 export const expenseKeys = {
   all: ["expenses"] as const,
@@ -25,6 +30,22 @@ export function useCreateExpense() {
     meta: { handlesOwnError: true },
     mutationFn: createExpense,
     onSuccess: () => invalidateExpenses(queryClient),
+  });
+}
+
+export function useUpdateExpense() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { handlesOwnError: true },
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Parameters<typeof updateExpense>[1];
+    }) => updateExpense(id, payload),
+    // Also after a failure: the row may be gone, deleted on another device.
+    onSettled: () => invalidateExpenses(queryClient),
   });
 }
 
