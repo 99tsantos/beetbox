@@ -195,6 +195,7 @@ export const pt: Dictionary = {
     saveChanges: "Guardar alterações",
     saving: "Guardar...",
     loading: "A carregar...",
+    wakingUp: "A acordar o servidor… pode demorar um minuto.",
     searchIngredients: "Procurar ingredientes...",
     noIngredientsFound: "Nenhum ingrediente corresponde à sua pesquisa.",
     createIngredient: "Criar",

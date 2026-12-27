@@ -189,6 +189,7 @@ export const en = {
     saveChanges: "Save changes",
     saving: "Saving...",
     loading: "Loading...",
+    wakingUp: "Waking up the server… this can take a minute.",
     searchIngredients: "Search ingredients...",
     noIngredientsFound: "No ingredients match your search.",
     createIngredient: "Create",
