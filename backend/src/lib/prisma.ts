@@ -12,7 +12,17 @@ if (!url) {
   throw new Error("DATABASE_URL is required to build the Prisma client");
 }
 
-const adapter = new PrismaPg({ connectionString: url });
+const adapter = new PrismaPg({
+  connectionString: url,
+  // The default drops a connection after 10 idle seconds, so most taps would
+  // log in to the database again first.
+  idleTimeoutMillis: 5 * 60_000,
+  // Kept open longer, so fewer of them: Supabase's pooler allows 15 in all, and
+  // two servers overlap during a deploy.
+  max: 5,
+  // Fail instead of waiting forever when the database is unreachable.
+  connectionTimeoutMillis: 10_000,
+});
 
 export const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter });
 
