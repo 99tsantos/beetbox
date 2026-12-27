@@ -23,7 +23,7 @@ const CONTENT_MAX_WIDTH = 420;
 const LANGUAGES: LanguageCode[] = ["en", "es", "pt"];
 
 type IntroScreenProps = {
-  /** Opened again from Settings, so the last page closes it. */
+  /** Opened again on purpose, so the last page just closes it. */
   replay: boolean;
   /** Skipped or read to the end. */
   onFinish: () => void;

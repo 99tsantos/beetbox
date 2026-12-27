@@ -106,7 +106,7 @@ export default function SignInScreen({ t }: SignInScreenProps) {
       behavior="padding"
     >
       <View style={styles.top}>
-        <BackButton fallbackHref="/intro" label={t.common.back} />
+        <BackButton fallbackHref="/intro?replay=1" label={t.common.back} />
       </View>
       <ScrollView
         ref={scrollRef}
