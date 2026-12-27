@@ -1,4 +1,5 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { useRef } from "react";
 
 import { useIntro } from "@/components/IntroProvider";
 import IntroScreen from "@/screens/IntroScreen";
@@ -6,6 +7,7 @@ import IntroScreen from "@/screens/IntroScreen";
 export default function IntroRoute() {
   const router = useRouter();
   const { introSeen, markIntroSeen } = useIntro();
+  const closingRef = useRef(false);
   // Opened on purpose, from Settings or the sign-in back button.
   const replay = useLocalSearchParams<{ replay?: string }>().replay === "1";
 
@@ -21,6 +23,11 @@ export default function IntroRoute() {
     if (!replay) {
       return;
     }
+    // A double tap would also close the screen underneath.
+    if (closingRef.current) {
+      return;
+    }
+    closingRef.current = true;
     if (router.canGoBack()) {
       router.back();
     } else {

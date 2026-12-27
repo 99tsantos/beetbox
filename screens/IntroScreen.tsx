@@ -19,6 +19,8 @@ import { radius, size, space, text } from "../theme/tokens";
 
 const MASCOT_SIZE = 200;
 const CONTENT_MAX_WIDTH = 420;
+/** Next ignores presses this long (ms) after a page change. */
+const DOUBLE_TAP_GUARD = 400;
 
 const LANGUAGES: LanguageCode[] = ["en", "es", "pt"];
 
@@ -47,6 +49,7 @@ export default function IntroScreen({ replay, onFinish }: IntroScreenProps) {
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const pageRef = useRef(0);
+  const pageChangedAtRef = useRef(0);
 
   const pages: IntroPage[] = [
     {
@@ -90,11 +93,19 @@ export default function IntroScreen({ replay, onFinish }: IntroScreenProps) {
       Math.max(Math.round(contentOffset.x / width), 0),
       pages.length - 1,
     );
-    pageRef.current = next;
-    setPage(next);
+    if (next !== pageRef.current) {
+      pageRef.current = next;
+      pageChangedAtRef.current = Date.now();
+      setPage(next);
+    }
   };
 
   const handleNext = () => {
+    // The second tap of a double tap would act on the page that just arrived,
+    // and on the last one that closes the intro unread.
+    if (Date.now() - pageChangedAtRef.current < DOUBLE_TAP_GUARD) {
+      return;
+    }
     if (isLast) {
       onFinish();
       return;

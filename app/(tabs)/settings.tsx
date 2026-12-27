@@ -30,7 +30,8 @@ export default function SettingsRoute() {
       onManageHousehold={() => router.push("/settings/household")}
       onReplayIntro={async () => {
         await replayTips();
-        router.push("/intro?replay=1");
+        // Not push: a double tap would stack two intros.
+        router.navigate("/intro?replay=1");
       }}
       onSignOut={signOut}
     />
