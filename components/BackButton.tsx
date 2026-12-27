@@ -6,7 +6,7 @@ import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size } from "../theme/tokens";
 
 type BackButtonProps = {
-  fallbackHref: "/products" | "/recipes" | "/settings";
+  fallbackHref: "/products" | "/recipes" | "/settings" | "/intro?replay=1";
   label: string;
   /** Light outline for use on the herb band. */
   onBand?: boolean;

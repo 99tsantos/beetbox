@@ -28,7 +28,11 @@ export default function SettingsRoute() {
       onManageCategories={() => router.push("/settings/manage-categories")}
       onManageSupermarkets={() => router.push("/settings/manage-supermarkets")}
       onManageHousehold={() => router.push("/settings/household")}
-      onReplayTips={replayTips}
+      onReplayIntro={async () => {
+        await replayTips();
+        // Not push: a double tap would stack two intros.
+        router.navigate("/intro?replay=1");
+      }}
       onSignOut={signOut}
     />
   );

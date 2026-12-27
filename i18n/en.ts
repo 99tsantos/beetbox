@@ -65,10 +65,9 @@ export const en = {
     yourKitchen: "Your kitchen",
     categories: "Categories",
     supermarkets: "Supermarkets",
-    tipsLabel: "Tips",
-    replayTips: "Show tips again",
-    replayTipsDone: "Tips will show again as you open each tab.",
-    replayTipsError: "Couldn't bring the tips back. Try again.",
+    introLabel: "Intro and tips",
+    replayIntro: "Replay intro & tips",
+    replayIntroError: "Couldn't replay the intro and tips. Try again.",
     account: "Account",
     signedInAs: "Signed in as",
     household: {
@@ -96,6 +95,22 @@ export const en = {
       tooManyTries: "Too many tries. Wait a minute.",
       demoBlocked: "Not available in the demo.",
     },
+  },
+  // Shown before sign-in on a new device (screens/IntroScreen.tsx).
+  intro: {
+    welcomeBody:
+      "Your kitchen in one place: what you have, what you need and what to cook.",
+    planTitle: "Plan the shop",
+    planBody:
+      "Keep track of your pantry and build your shopping list. Finish the trip and what you bought goes to the pantry.",
+    cookTitle: "Cook what you have",
+    cookBody:
+      "Save recipes or import them from a link, and see what's missing. Tap \"I cooked this\" when dinner's done.",
+    cookPrices: "It also remembers what you paid, store by store.",
+    next: "Next",
+    skip: "Skip",
+    done: "Done",
+    pageOf: "Page {page} of {total}",
   },
   auth: {
     signInTitle: "Welcome back",

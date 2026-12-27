@@ -15,6 +15,7 @@ import {
   signInWithEmail,
   signUpWithEmail,
 } from "../apis/auth";
+import BackButton from "../components/BackButton";
 import FormInput from "../components/FormInput";
 import type { TranslationDictionary } from "../i18n";
 import { makeStyles } from "../theme/ThemeProvider";
@@ -104,6 +105,9 @@ export default function SignInScreen({ t }: SignInScreenProps) {
       // keyboard; padding is needed on both platforms.
       behavior="padding"
     >
+      <View style={styles.top}>
+        <BackButton fallbackHref="/intro?replay=1" label={t.common.back} />
+      </View>
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.content}
@@ -181,6 +185,11 @@ const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
+  },
+  top: {
+    alignItems: "flex-start",
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
   },
   content: {
     flexGrow: 1,

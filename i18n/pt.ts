@@ -67,10 +67,10 @@ export const pt: Dictionary = {
     yourKitchen: "A sua cozinha",
     categories: "Categorias",
     supermarkets: "Supermercados",
-    tipsLabel: "Dicas",
-    replayTips: "Mostrar as dicas outra vez",
-    replayTipsDone: "As dicas voltam a aparecer quando abrires cada separador.",
-    replayTipsError: "Não foi possível repor as dicas. Tenta outra vez.",
+    introLabel: "Introdução e dicas",
+    replayIntro: "Repetir introdução e dicas",
+    replayIntroError:
+      "Não foi possível repetir a introdução e as dicas. Tenta outra vez.",
     account: "Conta",
     signedInAs: "Sessão iniciada como",
     household: {
@@ -98,6 +98,22 @@ export const pt: Dictionary = {
       tooManyTries: "Demasiadas tentativas. Espera um minuto.",
       demoBlocked: "Não disponível na demo.",
     },
+  },
+  // Shown before sign-in on a new device (screens/IntroScreen.tsx).
+  intro: {
+    welcomeBody:
+      "A tua cozinha num só sítio: o que tens, o que precisas e o que podes cozinhar.",
+    planTitle: "Planeia as compras",
+    planBody:
+      "Controla a tua despensa e prepara a lista de compras. No fim, o que compraste passa para a despensa.",
+    cookTitle: "Cozinha com o que tens",
+    cookBody:
+      "Guarda receitas ou importa-as de um link e vê o que falta. Marca «Já cozinhei» quando o jantar estiver pronto.",
+    cookPrices: "Também se lembra do que pagaste em cada supermercado.",
+    next: "Seguinte",
+    skip: "Saltar",
+    done: "Concluir",
+    pageOf: "Página {page} de {total}",
   },
   auth: {
     signInTitle: "Bem-vindo de volta",

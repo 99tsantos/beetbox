@@ -3,14 +3,12 @@ import { type ComponentProps, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
-import ESFlagIcon from "../components/icons/ESFlagIcon";
-import PTFlagIcon from "../components/icons/PTFlagIcon";
-import UKFlagIcon from "../components/icons/UKFlagIcon";
+import LanguageFlag from "../components/icons/LanguageFlag";
 import ScreenHeader from "../components/ScreenHeader";
 import type { LanguageCode } from "../i18n";
 import { useLanguage, useT } from "../i18n/LanguageProvider";
 import type { CurrencyCode } from "../lib/money";
-import { showApiError, showError, showSuccess } from "../lib/toast";
+import { showApiError, showError } from "../lib/toast";
 import {
   makeStyles,
   type ThemePreference,
@@ -30,7 +28,7 @@ type SettingsScreenProps = {
   onManageCategories?: () => void;
   onManageSupermarkets?: () => void;
   onManageHousehold?: () => void;
-  onReplayTips?: () => Promise<void>;
+  onReplayIntro?: () => Promise<void>;
   onSignOut?: () => void | Promise<void>;
 };
 
@@ -44,7 +42,7 @@ export default function SettingsScreen({
   onManageCategories,
   onManageSupermarkets,
   onManageHousehold,
-  onReplayTips,
+  onReplayIntro,
   onSignOut,
 }: SettingsScreenProps) {
   const t = useT();
@@ -77,13 +75,12 @@ export default function SettingsScreen({
     }
   };
 
-  const handleReplayTips = async () => {
+  const handleReplayIntro = async () => {
     try {
-      await onReplayTips?.();
-      showSuccess(t.settings.replayTipsDone);
+      await onReplayIntro?.();
     } catch (error) {
       console.error("Could not clear the seen tips", error);
-      showError(t.settings.replayTipsError);
+      showError(t.settings.replayIntroError);
     }
   };
 
@@ -115,17 +112,6 @@ export default function SettingsScreen({
 
           {options.map((option) => {
             const isSelected = language === option.value;
-            let FlagIcon = UKFlagIcon;
-            switch (option.value) {
-              case "pt":
-                FlagIcon = PTFlagIcon;
-                break;
-              case "es":
-                FlagIcon = ESFlagIcon;
-                break;
-              default:
-                FlagIcon = UKFlagIcon;
-            }
 
             return (
               <Pressable
@@ -142,7 +128,7 @@ export default function SettingsScreen({
                 </View>
 
                 <View style={styles.flagWrap}>
-                  <FlagIcon style={styles.flagImage} />
+                  <LanguageFlag language={option.value} />
                 </View>
 
                 <Text style={styles.optionText}>{option.label}</Text>
@@ -246,13 +232,13 @@ export default function SettingsScreen({
           </View>
         ) : null}
 
-        {onReplayTips ? (
+        {onReplayIntro ? (
           <View style={styles.card}>
-            <Text style={styles.label}>{t.settings.tipsLabel}</Text>
+            <Text style={styles.label}>{t.settings.introLabel}</Text>
             <SettingsRow
               icon="lightbulb-outline"
-              label={t.settings.replayTips}
-              onPress={() => void handleReplayTips()}
+              label={t.settings.replayIntro}
+              onPress={() => void handleReplayIntro()}
               chevron={false}
             />
           </View>
@@ -394,9 +380,6 @@ const useStyles = makeStyles((color) => ({
     height: 20,
     borderRadius: radius.xs,
     overflow: "hidden",
-  },
-  flagImage: {
-    borderRadius: radius.xs,
   },
   optionText: {
     ...text.bodyStrong,
