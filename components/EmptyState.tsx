@@ -3,7 +3,6 @@ import { Pressable, Text, View, type ViewInstance } from "react-native";
 
 import { makeStyles } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
-import { useTips } from "./tips/TipsProvider";
 
 type EmptyStateProps = {
   /** One mascot: <Beet pose="…" /> or <Herb pose="…" />. */
@@ -28,11 +27,9 @@ export default function EmptyState({
   action,
 }: EmptyStateProps) {
   const styles = useStyles();
-  // The tip brings its own mascot, and a screen shows one at a time.
-  const tipOpen = useTips().openTip !== null;
   return (
     <View style={styles.container}>
-      <View style={tipOpen && styles.hidden}>{mascot}</View>
+      {mascot}
       <Text style={styles.message}>{message}</Text>
       {action ? (
         <Pressable
@@ -55,9 +52,6 @@ const useStyles = makeStyles((color) => ({
     justifyContent: "center",
     gap: space.lg,
     padding: space.lg,
-  },
-  hidden: {
-    opacity: 0,
   },
   message: {
     ...text.bodyStrong,
