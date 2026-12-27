@@ -56,7 +56,6 @@ Goal: put food the user actually wants in front of them at the two moments they 
 ### App-wide (from the 2026-12-27 audit)
 
 - [ ] **Instant start:** keep the query cache on the device (TanStack persister) so the app opens with the last lists while it refreshes. Clear it on sign-out.
-- [ ] **Promo prices:** a way to mark a price as a promo when logging it.
 - [ ] **Live updates for two shoppers:** the shopping list picks up the other person's changes while it is open.
 - [ ] **Password reset** from the sign-in screen.
 - [ ] **Unsaved changes:** ask before leaving a form with edits.
@@ -138,7 +137,7 @@ Shipped but only checked on web. Delete a line once you've seen it work on the p
 - [ ] First-visit tips: the bright spot sits exactly on the search field, "+" and amount field; tapping it opens the keyboard; the back button closes the tip; "Replay intro & tips" in Settings brings them back
 - [ ] Intro: swiping between pages, the back button, every page fits; after signing in, back doesn't return to it
 - [ ] Product sheet: opens/closes with animation, keyboard doesn't cover fields
-- [ ] Price capture: on a list row, in the product sheet, on the product page
+- [ ] Price capture: on a list row, in the product sheet, on the product page, also with "On promo"
 - [ ] Price chart: ranges, €/kg toggle, promo markers, store table
 - [ ] Recipe import: paste, URL, link/create rows, confirm
 - [ ] Expense ledger: add, edit (tap a row; the keyboard doesn't cover the fields), delete, month arrows

@@ -178,6 +178,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
       packQty: latest.packQty,
       packUnit: latest.packUnit,
       brand: latest.brand,
+      isPromo: latest.isPromo,
     };
   }, [currentPrices, currency]);
 

@@ -43,7 +43,7 @@ How to use this file:
 - **Brand matching is null-aware:** `null` matches only `null`; empty string → `null` at the route boundary. No `brandKey` column. [2026-10-29]
 - **Brand is secondary text,** never a chart series, filter, column or tab (it keeps the store comparison honest: the cheapest €/kg is usually a different own-brand per store). [2026-11-07]
 - **Unit prices in two families only:** g/kg → €/kg, ml/L → €/L. Every other unit shows the absolute price; no density guesses. [2026-11-07]
-- **Promo prices** render as hollow markers and stay out of the headline trend. [2026-11-07]
+- **Promo prices** render as hollow markers and stay out of the headline trend. [2026-11-07] The price form marks them ("On promo"), and the mark is prefilled with the price, so saving a promo again doesn't record it as the normal price. [2026-12-27]
 - **Price chart:** dots + step lines, no smoothing; ranges 1M / 3M / 1Y / All, default 3M, no 1W. [2026-11-07]
 - **Store comparison is a table** (latest €/kg per store with last-seen date), not overlaid lines. Overlay only once ≥2 stores each have ≥3 points in range. [2026-11-07]
 - **Price history lives on the product page only;** the row sparkline was removed. [2026-11-13]

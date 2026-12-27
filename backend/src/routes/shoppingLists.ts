@@ -204,6 +204,7 @@ const toPriceCandidate = (
     packQty: observation.packQty,
     packUnit: observation.packUnit,
     brand: observation.brand,
+    isPromo: observation.isPromo,
     observedAt: observation.observedAt,
   };
 };

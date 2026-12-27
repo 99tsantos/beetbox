@@ -44,6 +44,7 @@ export type ShoppingListEstimateCandidate = {
   packQty: number | null;
   packUnit: string | null;
   brand: string | null;
+  isPromo: boolean | null;
   observedAt: string;
 };
 
