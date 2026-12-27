@@ -10,6 +10,7 @@ import {
   getRecipes,
   logCook,
   parseRecipeDraft,
+  type Recipe,
   updateRecipe,
   updateRecipeIngredient,
 } from "../../apis/recipes";
@@ -27,10 +28,16 @@ export function useRecipesQuery() {
 }
 
 export function useRecipeQuery(id: string) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: recipeKeys.detail(id),
     queryFn: () => getRecipeById(id),
     enabled: Boolean(id),
+    // The list holds whole recipes, so show that one while the fresh copy loads.
+    placeholderData: () =>
+      queryClient
+        .getQueryData<Recipe[]>(recipeKeys.all)
+        ?.find((recipe) => recipe.id === id),
   });
 }
 

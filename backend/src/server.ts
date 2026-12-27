@@ -166,6 +166,9 @@ await server.register(cors, {
   },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "Accept"],
+  // Browsers ask permission (OPTIONS) before each call and forget the answer
+  // after 5 seconds by default. Two hours is the most Chrome keeps it.
+  maxAge: 7200,
   credentials: true,
 });
 

@@ -172,7 +172,6 @@ export const mascot = {
  */
 export const fontFamily = {
   regular: "SchibstedGrotesk_400Regular",
-  medium: "SchibstedGrotesk_500Medium",
   semibold: "SchibstedGrotesk_600SemiBold",
   bold: "SchibstedGrotesk_700Bold",
   extrabold: "SchibstedGrotesk_800ExtraBold",

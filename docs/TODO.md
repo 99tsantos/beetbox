@@ -53,11 +53,20 @@ Goal: put food the user actually wants in front of them at the two moments they 
 - [ ] **Cook mode:** step through `RecipeStep` rows one at a time.
 - [ ] Later: `Recipe.isFavorite` / `rating`.
 
+### App-wide (from the 2026-12-27 audit)
+
+- [ ] **Instant start:** keep the query cache on the device (TanStack persister) so the app opens with the last lists while it refreshes. Clear it on sign-out.
+- [ ] **Promo prices:** a way to mark a price as a promo when logging it.
+- [ ] **Live updates for two shoppers:** the shopping list picks up the other person's changes while it is open.
+- [ ] **Password reset** from the sign-in screen.
+- [ ] **Unsaved changes:** ask before leaving a form with edits.
+- [ ] **Form errors next to the field,** and screen-reader labels on the controls that lack one.
+
 ### First run and mascots
 
 Rules in DECISIONS.md (Design system, First run). Work in this order; each step is usable on its own. The poses for these steps are already drawn in `components/mascots/` (`BestBuds`: cheekToCheek, cart, highFive, home; `Herb`: standing, listDone, cooking; `Beet`: standing, peeking).
 
-- [ ] **Splash:** install `expo-splash-screen` (icon on `#203828`), hold it until session + fonts are ready, then the JS brand moment (best buds + `beetbox`, ≤1.2 s, cold start only, tap to skip, static under Reduce Motion) replacing the `ActivityIndicator` screen in `app/_layout.tsx`. After 3 s without a server answer it says "waking up the server…".
+- [ ] **Splash:** install `expo-splash-screen` (icon on `#203828`), hold it until session + fonts are ready, then the JS brand moment (best buds + `beetbox`, ≤1.2 s, cold start only, tap to skip, static under Reduce Motion) replacing the `ActivityIndicator` screen in `app/_layout.tsx`. After 3 s without a server answer it says "waking up the server…" (`LoadingState` already does, after 4 s, once past this screen).
 - [ ] **Celebrations:** mascot toast with a small hop on "Finish trip" (Herb) and "Cooked it" (Beet).
 - [ ] **Idle peek:** sleepy mascot slides in after 5 min without a touch; once per app session, main tabs only (not forms, sheets, recipe detail, cook mode, intro); tap to dismiss.
 - [ ] **Household intro page** in the intro, with the pair at home (`<BestBuds pose="home" />`).
@@ -72,7 +81,7 @@ Recruiters reach the app in one tap with no form.
 - [ ] (c) "Try the demo" button using the demo credentials (public by design; per-household scoping keeps real data separate). It goes on the last page of `screens/IntroScreen.tsx`, next to Sign in.
 - [ ] (d) Nightly reset that re-runs the seed for the demo user only.
 - [ ] (e) Hosted web build as the CV link; confirm the Vercel deployment is live.
-- [ ] (f) Render cold start (~1 min): set up the cron-job.org ping on `/health` (every 14 min, 08:00–24:00 Lisbon; see DECISIONS.md, Engineering). Can be done any time. The "waking up the server" message comes with the splash (First run above).
+- [ ] (f) Render cold start (~1 min): set up the cron-job.org ping on `/health` (every 14 min, 08:00–24:00 Lisbon; see DECISIONS.md, Engineering). Can be done any time.
 - [ ] (g) README: screenshots/GIF plus three lines on the auth design (JWKS token verification, household scoping, ownership checks on every client-sent id).
 - Later, only if the shared demo gets vandalised: Supabase anonymous sign-in for a per-visitor sandbox (needs CAPTCHA + cleanup of throwaway users).
 
@@ -107,6 +116,10 @@ Recruiters reach the app in one tap with no form.
 
 ## Tooling and tests
 
+- [ ] **Package updates:** the packages `npm audit --omit=dev` lists (root and `backend/`), and the 8 that `npx expo install --check` reports.
+- [ ] **`start:all` must not migrate the hosted database.** It runs the DB setup against whatever `backend/.env` points at.
+- [ ] **Rate-limit requests without a valid login** separately from signed-in ones.
+- [ ] **Crash reporting** for the app and the API.
 - [ ] **Tests with Jest.** Frontend `lib/`: `jest-expo` preset. Backend: own config for ESM/NodeNext TypeScript (`ts-jest` ESM preset + `moduleNameMapper` stripping `.js` from relative imports, run with `NODE_OPTIONS=--experimental-vm-modules`; expect this to be the fiddly part). Add `test` scripts and the CI step. First files:
   1. `backend/src/lib/prices.ts`: `estimatePackCount` (16 cases written in the 2026-11-28 session) + `pickCheapestPriceObservation`.
   2. `backend/src/lib/recipeFetch.ts`: private/loopback/link-local/mapped address blocking.
@@ -140,6 +153,8 @@ Shipped but only checked on web. Delete a line once you've seen it work on the p
 - [ ] Keyboard: on Expenses, a product's page and the Manage screens it doesn't cover the field, and one tap on a button works while typing
 - [ ] A failed save inside a sheet (airplane mode) shows its message in the sheet
 - [ ] Opening the app in airplane mode after an hour away shows "Can't reach the server", not sign-in, and Retry works once back online
+- [ ] First open after the server slept: "Waking up the server…" shows and the list then loads without tapping Retry
+- [ ] All icons and text weights look the same as before (unused fonts were removed)
 - [ ] Saving something doesn't jump the list's scroll position
 
 ## Parked

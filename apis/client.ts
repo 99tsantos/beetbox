@@ -50,6 +50,29 @@ export type RequestOptions = RequestInit & {
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
+// The API's free host sleeps after 15 idle minutes and takes about a minute to
+// wake. Until it has answered recently, requests may wait that long.
+const WAKE_UP_MS = 75_000;
+const AWAKE_FOR_MS = 14 * 60_000;
+
+let lastAnswerAt: number | null = null;
+// When the current wait for a sleeping server began. Shared by every request,
+// so retries use up what is left of it instead of each waiting a full minute.
+let wakingSince: number | null = null;
+
+export const isServerAwake = (): boolean =>
+  lastAnswerAt !== null && Date.now() - lastAnswerAt < AWAKE_FOR_MS;
+
+const timeoutFor = (requestedMs: number): number => {
+  if (isServerAwake()) return requestedMs;
+  const now = Date.now();
+  // A wait that ran out a while ago is over; a new attempt gets a new one.
+  if (wakingSince === null || now - wakingSince > WAKE_UP_MS + 30_000) {
+    wakingSince = now;
+  }
+  return Math.max(requestedMs, wakingSince + WAKE_UP_MS - now);
+};
+
 export async function request<T>(
   path: string,
   init?: RequestOptions,
@@ -84,7 +107,7 @@ export async function request<T>(
 
   const performFetch = async (): Promise<Response> => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const timeout = setTimeout(() => controller.abort(), timeoutFor(timeoutMs));
 
     const externalSignal = fetchInit.signal;
     if (externalSignal) {
@@ -98,15 +121,23 @@ export async function request<T>(
     }
 
     try {
-      return await fetch(`${API_BASE_URL}${path}`, {
+      const response = await fetch(`${API_BASE_URL}${path}`, {
         ...fetchInit,
         headers,
         signal: controller.signal,
       });
+      // 502-504 come from the host while the API is still starting.
+      if (response.status < 502 || response.status > 504) {
+        lastAnswerAt = Date.now();
+        wakingSince = null;
+      }
+      return response;
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         throw new ApiError("Request timed out", 0);
       }
+      // No connection at all, so this wasn't a wait for the server.
+      wakingSince = null;
       throw new ApiError(
         error instanceof Error ? error.message : "Network request failed",
         0,
