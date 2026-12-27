@@ -2,6 +2,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
+import RefreshNotice from "@/components/RefreshNotice";
 import { useTips } from "@/components/tips/TipsProvider";
 import { useT } from "@/i18n/LanguageProvider";
 import { makeStyles, useTheme } from "../../theme/ThemeProvider";
@@ -94,6 +95,8 @@ export default function TabLayout() {
           <Tabs.Screen name="settings/household" />
         </Tabs>
       </View>
+
+      <RefreshNotice />
 
       <View style={styles.bottomNav} accessibilityRole="tablist">
         {tabItems.map((tab) => {

@@ -33,6 +33,7 @@ import { TipsProvider } from "../components/tips/TipsProvider";
 import { userEmailKey } from "../hooks/useUserEmail";
 import { LanguageProvider, useLanguage, useT } from "../i18n/LanguageProvider";
 import { queryClient } from "../lib/queryClient";
+import { restoreSavedCache, switchSavedCacheUser } from "../lib/savedCache";
 import { makeStyles, ThemeProvider, useTheme } from "../theme/ThemeProvider";
 import { size, space, text } from "../theme/tokens";
 import { installWebFocusStyle } from "../theme/webFocus";
@@ -62,6 +63,10 @@ function RootContent() {
   // There is a stored session, but it expired and couldn't be refreshed.
   const [sessionUnreachable, setSessionUnreachable] = useState(false);
   const activeRef = useRef(true);
+  // Whose data the query cache holds; undefined until the session is known.
+  const cachedUserId = useRef<string | null | undefined>(undefined);
+  // Set while the saved lists are being read at startup.
+  const restoring = useRef<Promise<void> | null>(null);
   // On a font load error the app falls back to the system font.
   const [fontsLoaded, fontError] = useFonts({
     SchibstedGrotesk_400Regular,
@@ -70,32 +75,57 @@ function RootContent() {
     SchibstedGrotesk_800ExtraBold,
   });
 
-  const loadSession = useCallback(async (load = getSession) => {
-    setSessionReady(false);
-    try {
-      const nextSession = await load();
-      if (activeRef.current) {
-        setSession(nextSession);
-        setSessionUnreachable(false);
-      }
-    } catch (error) {
-      console.warn("Could not restore the session", error);
-      if (activeRef.current) {
-        setSessionUnreachable(true);
-      }
-    } finally {
-      if (activeRef.current) {
-        setSessionReady(true);
-      }
+  // The one place a session enters the app: from storage at startup, and from
+  // every auth event.
+  const applySession = useCallback(async (nextSession: Session | null) => {
+    const userId = nextSession?.user.id ?? null;
+    if (cachedUserId.current === undefined && userId) {
+      // Startup: open with the lists this user last saw.
+      cachedUserId.current = userId;
+      restoring.current = restoreSavedCache(userId).finally(() => {
+        restoring.current = null;
+      });
+    } else if (userId !== cachedUserId.current) {
+      // Clear cached data only when the user actually changes. Supabase
+      // re-fires SIGNED_IN whenever a web tab becomes visible again, and a
+      // clear there would blank every screen and refetch everything.
+      cachedUserId.current = userId;
+      switchSavedCacheUser(userId);
     }
+    if (restoring.current) await restoring.current;
+    // Signed out, or another user, in the meantime.
+    if (!activeRef.current || cachedUserId.current !== userId) return;
+
+    setSession(nextSession);
+    setSessionUnreachable(false);
+    // Settings shows the email; keep it in step with every auth event
+    // (sign-in, token refresh, user updated), not just a change of user.
+    queryClient.setQueryData(userEmailKey, nextSession?.user.email ?? null);
   }, []);
+
+  const loadSession = useCallback(
+    async (load = getSession) => {
+      setSessionReady(false);
+      try {
+        await applySession(await load());
+      } catch (error) {
+        console.warn("Could not restore the session", error);
+        if (activeRef.current) {
+          setSessionUnreachable(true);
+        }
+      } finally {
+        if (activeRef.current) {
+          setSessionReady(true);
+        }
+      }
+    },
+    [applySession],
+  );
 
   useEffect(() => {
     activeRef.current = true;
     void loadSession();
 
-    // Whose data the query cache holds; undefined until the first event.
-    let cachedUserId: string | null | undefined;
     const unsubscribe = subscribeToAuth((event, nextSession) => {
       if (!activeRef.current) {
         return;
@@ -106,21 +136,11 @@ function RootContent() {
         return;
       }
 
-      setSession(nextSession);
-      setSessionUnreachable(false);
-      setSessionReady(true);
-
-      // Clear cached data only when the user actually changes. Supabase
-      // re-fires SIGNED_IN whenever a web tab becomes visible again, and a
-      // clear there would blank every screen and refetch everything.
-      const nextUserId = nextSession?.user.id ?? null;
-      if (nextUserId !== cachedUserId) {
-        queryClient.clear();
-      }
-      cachedUserId = nextUserId;
-      // Settings shows the email; keep it in step with every auth event
-      // (sign-in, token refresh, user updated), not just a change of user.
-      queryClient.setQueryData(userEmailKey, nextSession?.user.email ?? null);
+      void applySession(nextSession).then(() => {
+        if (activeRef.current) {
+          setSessionReady(true);
+        }
+      });
     });
 
     setAccessTokenGetter(
@@ -142,7 +162,7 @@ function RootContent() {
       setSessionRefresher(null);
       setOnUnauthorized(null);
     };
-  }, [loadSession]);
+  }, [applySession, loadSession]);
 
   // Toasts follow the theme: a raised card with a herb (success) or beet
   // (error) edge.

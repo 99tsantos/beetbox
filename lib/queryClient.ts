@@ -33,6 +33,9 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
+      // Unused data stays for a day instead of 5 minutes, or lists not opened
+      // lately would drop out of the copy on the device (lib/savedCache.ts).
+      gcTime: 24 * 60 * 60_000,
       // Offline, the default mode pauses a query with no data and no error,
       // which screens can't tell from an empty list. Let it fail instead, and
       // still refetch once the connection is back.
