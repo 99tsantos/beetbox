@@ -1,9 +1,17 @@
 import { type ReactNode, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 
 import { ApiError } from "../apis/client";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
+import ConfirmDialog from "./ConfirmDialog";
+import ErrorBanner from "./ErrorBanner";
 import FormInput from "./FormInput";
 
 export type NamedListItem = {
@@ -20,6 +28,9 @@ type ManageNamedListLabels = {
   saveButton: string;
   cancelButton: string;
   empty: string;
+  /** Asked before deleting; "{name}" is replaced. */
+  deleteConfirm: string;
+  retry: string;
   // Inline error copy (server messages are English and never shown).
   duplicate: string;
   deleteBlocked?: string;
@@ -30,7 +41,9 @@ type ManageNamedListProps<T extends NamedListItem> = {
   items: T[];
   loading?: boolean;
   submitting?: boolean;
-  error?: string | null;
+  /** The list didn't load: says so instead of "none yet". */
+  loadFailed?: boolean;
+  onRetry: () => void;
   labels: ManageNamedListLabels;
   onCreate: (name: string) => Promise<void>;
   onRename: (id: string, name: string) => Promise<void>;
@@ -49,7 +62,8 @@ export default function ManageNamedList<T extends NamedListItem>({
   items,
   loading = false,
   submitting = false,
-  error = null,
+  loadFailed = false,
+  onRetry,
   labels,
   onCreate,
   onRename,
@@ -62,6 +76,7 @@ export default function ManageNamedList<T extends NamedListItem>({
   const [renameTarget, setRenameTarget] = useState<NamedListItem | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<T | null>(null);
 
   // A 409 on save is a duplicate name; on delete, the item is still in use.
   const errorText = (error: unknown, action: "save" | "delete"): string => {
@@ -114,10 +129,13 @@ export default function ManageNamedList<T extends NamedListItem>({
     }
   };
 
-  const errorMessage = localError ?? error;
-
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
       <View style={styles.card}>
         <FormInput
           value={newName}
@@ -134,8 +152,16 @@ export default function ManageNamedList<T extends NamedListItem>({
         </Pressable>
       </View>
 
-      {errorMessage ? (
-        <Text style={styles.errorText}>{errorMessage}</Text>
+      {localError ? <Text style={styles.errorText}>{localError}</Text> : null}
+
+      {loadFailed ? (
+        <View style={styles.loadError}>
+          <ErrorBanner
+            message={labels.requestFailed}
+            retryLabel={labels.retry}
+            onRetry={onRetry}
+          />
+        </View>
       ) : null}
 
       <View style={styles.card}>
@@ -146,7 +172,9 @@ export default function ManageNamedList<T extends NamedListItem>({
             style={styles.loader}
           />
         ) : items.length === 0 ? (
-          <Text style={styles.emptyText}>{labels.empty}</Text>
+          loadFailed ? null : (
+            <Text style={styles.emptyText}>{labels.empty}</Text>
+          )
         ) : (
           items.map((item) => {
             const isRenaming = renameTarget?.id === item.id;
@@ -213,7 +241,8 @@ export default function ManageNamedList<T extends NamedListItem>({
                   <Pressable
                     accessibilityRole="button"
                     style={styles.ghostButton}
-                    onPress={() => handleDelete(item.id)}
+                    disabled={submitting}
+                    onPress={() => setPendingDelete(item)}
                   >
                     <Text style={styles.deleteButtonText}>
                       {labels.deleteButton}
@@ -225,13 +254,35 @@ export default function ManageNamedList<T extends NamedListItem>({
           })
         )}
       </View>
-    </View>
+      <ConfirmDialog
+        visible={pendingDelete !== null}
+        message={labels.deleteConfirm.replace(
+          "{name}",
+          () => pendingDelete?.name ?? "",
+        )}
+        cancelLabel={labels.cancelButton}
+        confirmLabel={labels.deleteButton}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          const target = pendingDelete;
+          setPendingDelete(null);
+          if (target) void handleDelete(target.id);
+        }}
+      />
+    </ScrollView>
   );
 }
 
 const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
+  },
+  content: {
+    paddingTop: space.md,
+    paddingBottom: space.lg,
+  },
+  loadError: {
+    marginBottom: space.lg,
   },
   card: {
     backgroundColor: color.ground,
