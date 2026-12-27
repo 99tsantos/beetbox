@@ -55,7 +55,6 @@ Goal: put food the user actually wants in front of them at the two moments they 
 
 ### App-wide (from the 2026-12-27 audit)
 
-- [ ] **Instant start:** keep the query cache on the device (TanStack persister) so the app opens with the last lists while it refreshes. Clear it on sign-out.
 - [ ] **Live updates for two shoppers:** the shopping list picks up the other person's changes while it is open.
 - [ ] **Password reset** from the sign-in screen.
 - [ ] **Unsaved changes:** ask before leaving a form with edits.
@@ -151,6 +150,7 @@ Shipped but only checked on web. Delete a line once you've seen it work on the p
 - [ ] Opening the app in airplane mode after an hour away shows "Can't reach the server", not sign-in, and Retry works once back online
 - [ ] First open after the server slept: "Waking up the server…" shows and the list then loads without tapping Retry
 - [ ] All icons and text weights look the same as before (unused fonts were removed)
+- [ ] Instant start: closing the app fully and reopening it shows the last lists at once, then refreshes them; after signing out, nothing from them is left
 - [ ] Saving something doesn't jump the list's scroll position
 
 ## Parked
