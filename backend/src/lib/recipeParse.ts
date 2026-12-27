@@ -6,7 +6,7 @@
 // table stays as raw name text with a null unit, so nothing is lost or faked.
 
 import { normalizeName } from "./normalizeName.js";
-import { UNIT_LIST } from "./units.js";
+import { toBaseQuantity, UNIT_LIST } from "./units.js";
 
 export type RecipeDraftIngredient = {
   rawName: string;
@@ -49,6 +49,7 @@ export const emptyRecipeDraft = (sourceUrl: string | null): RecipeDraft => ({
 
 const MAX_STEPS = 50;
 const MAX_INGREDIENTS = 50; // same caps as createRecipeSchema
+const MAX_NOTE_LENGTH = 80; // same cap as the API's noteSchema
 
 // PT/EN cooking aliases -> the app's UNIT_LIST. Only lossless conversions are
 // mapped (volumes to volumes, counts to counts); density guesses (cups ->
@@ -294,7 +295,7 @@ const extractTrailingMeta = (
   return {
     name: withoutQb.slice(0, match.index).trim(),
     // Same cap as the API's note field (noteSchema).
-    note: match[1].trim().slice(0, 80) || null,
+    note: match[1].trim().slice(0, MAX_NOTE_LENGTH) || null,
     hadQb,
   };
 };
@@ -345,9 +346,13 @@ export const parseIngredientLine = (
   };
 };
 
+const roundAmount = (value: number): number => Math.round(value * 1000) / 1000;
+
 // Merge rows that resolve to the same ingredient name (the RecipeIngredient
-// unique would throw on duplicates at insert time otherwise).
-const mergeIngredient = (
+// unique would throw on duplicates at insert time otherwise). Amounts add up
+// within a unit group (200 g + 50 g, 1 kg + 250 g); one that can't be added
+// (200 g + 2 tbsp) is kept in the note, so no amount disappears.
+export const mergeIngredient = (
   merged: RecipeDraftIngredient[],
   next: RecipeDraftIngredient,
 ): void => {
@@ -357,11 +362,32 @@ const mergeIngredient = (
     merged.push(next);
     return;
   }
-  if (next.note) {
-    existing.note = existing.note
-      ? `${existing.note}; ${next.note}`
-      : next.note;
+
+  let extraAmount: string | null = null;
+  if (next.quantity != null) {
+    if (existing.quantity == null) {
+      existing.quantity = next.quantity;
+      existing.unit = next.unit;
+    } else {
+      const have = toBaseQuantity(existing.quantity, existing.unit ?? "");
+      const more = toBaseQuantity(next.quantity, next.unit ?? "");
+      if (have.family === more.family) {
+        const unitSize = toBaseQuantity(1, existing.unit ?? "").amount;
+        existing.quantity = roundAmount((have.amount + more.amount) / unitSize);
+      } else {
+        extraAmount = `+ ${[roundAmount(next.quantity), next.unit]
+          .filter((part) => part != null)
+          .join(" ")}`;
+      }
+    }
   }
+
+  // The amount goes first, so the cap can only cut the wordy part.
+  existing.note =
+    [extraAmount, existing.note, next.note]
+      .filter(Boolean)
+      .join("; ")
+      .slice(0, MAX_NOTE_LENGTH) || null;
 };
 
 export const parsePastedRecipe = (

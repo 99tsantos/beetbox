@@ -47,6 +47,7 @@ export default function IngredientList<T extends { id: string }>({
       ) : (
         <ScrollView
           contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {items.map((item) => (

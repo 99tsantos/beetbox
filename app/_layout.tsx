@@ -10,7 +10,7 @@ import type { Session } from "@supabase/supabase-js";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast, { BaseToast, type ToastConfig } from "react-native-toast-message";
@@ -18,14 +18,17 @@ import Toast, { BaseToast, type ToastConfig } from "react-native-toast-message";
 import {
   getSession,
   refreshSession,
+  retrySession,
   signOut,
   subscribeToAuth,
 } from "../apis/auth";
 import {
+  ApiError,
   setAccessTokenGetter,
   setOnUnauthorized,
   setSessionRefresher,
 } from "../apis/client";
+import ErrorState from "../components/ErrorState";
 import { IntroProvider, useIntro } from "../components/IntroProvider";
 import TipOverlay from "../components/tips/TipOverlay";
 import { TipsProvider } from "../components/tips/TipsProvider";
@@ -58,6 +61,9 @@ function RootContent() {
   const { introSeen } = useIntro();
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
+  // There is a stored session, but it expired and couldn't be refreshed.
+  const [sessionUnreachable, setSessionUnreachable] = useState(false);
+  const activeRef = useRef(true);
   // On a font load error the app falls back to the system font.
   const [fontsLoaded, fontError] = useFonts({
     SchibstedGrotesk_400Regular,
@@ -67,34 +73,44 @@ function RootContent() {
     SchibstedGrotesk_800ExtraBold,
   });
 
-  useEffect(() => {
-    let active = true;
-
-    const loadSession = async () => {
-      try {
-        const nextSession = await getSession();
-        if (active) {
-          setSession(nextSession);
-        }
-      } catch (error) {
-        console.error("Could not restore the session", error);
-      } finally {
-        if (active) {
-          setSessionReady(true);
-        }
+  const loadSession = useCallback(async (load = getSession) => {
+    setSessionReady(false);
+    try {
+      const nextSession = await load();
+      if (activeRef.current) {
+        setSession(nextSession);
+        setSessionUnreachable(false);
       }
-    };
+    } catch (error) {
+      console.warn("Could not restore the session", error);
+      if (activeRef.current) {
+        setSessionUnreachable(true);
+      }
+    } finally {
+      if (activeRef.current) {
+        setSessionReady(true);
+      }
+    }
+  }, []);
 
+  useEffect(() => {
+    activeRef.current = true;
     void loadSession();
 
     // Whose data the query cache holds; undefined until the first event.
     let cachedUserId: string | null | undefined;
-    const unsubscribe = subscribeToAuth((_event, nextSession) => {
-      if (!active) {
+    const unsubscribe = subscribeToAuth((event, nextSession) => {
+      if (!activeRef.current) {
+        return;
+      }
+      // Also sent when the stored session couldn't be refreshed at startup;
+      // loadSession tells that apart from being signed out.
+      if (event === "INITIAL_SESSION" && !nextSession) {
         return;
       }
 
       setSession(nextSession);
+      setSessionUnreachable(false);
       setSessionReady(true);
 
       // Clear cached data only when the user actually changes. Supabase
@@ -123,13 +139,13 @@ function RootContent() {
     });
 
     return () => {
-      active = false;
+      activeRef.current = false;
       unsubscribe();
       setAccessTokenGetter(null);
       setSessionRefresher(null);
       setOnUnauthorized(null);
     };
-  }, []);
+  }, [loadSession]);
 
   // Toasts follow the theme: a raised card with a herb (success) or beet
   // (error) edge.
@@ -169,6 +185,20 @@ function RootContent() {
           accessibilityLabel={t.common.loading}
         />
       </View>
+    );
+  }
+
+  // Offline at startup. Supabase keeps retrying, and its next event replaces
+  // this screen without a tap.
+  if (sessionUnreachable && !session) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <ErrorState
+          t={t}
+          error={new ApiError("Could not restore the session", 0)}
+          onRetry={() => void loadSession(retrySession)}
+        />
+      </SafeAreaView>
     );
   }
 

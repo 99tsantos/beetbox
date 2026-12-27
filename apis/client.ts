@@ -15,7 +15,8 @@ export function setAccessTokenGetter(getter: AccessTokenGetter | null): void {
 }
 
 // Called once when a request comes back 401: returns a fresh access token if
-// the session could be refreshed, or null if the caller should sign out.
+// the session could be refreshed, null if the caller should sign out, and
+// throws if the refresh couldn't be attempted (offline).
 export function setSessionRefresher(
   refresher: (() => Promise<string | null>) | null,
 ): void {
@@ -74,7 +75,10 @@ export async function request<T>(
         sentToken = true;
       }
     } catch {
-      // Send the request unauthenticated; the API will answer with a 401.
+      // The session couldn't be checked. Sending the request without a token
+      // would come back as a 401 and sign the user out, so fail it like any
+      // other network error.
+      throw new ApiError("Could not check the session", 0);
     }
   }
 
@@ -117,14 +121,16 @@ export async function request<T>(
   // An expired access token is routine: try a single silent refresh and retry
   // before deciding the session is really dead.
   if (response.status === 401 && sentToken && sessionRefresher) {
+    let refreshedToken: string | null;
     try {
-      const refreshedToken = await sessionRefresher();
-      if (refreshedToken) {
-        headers.set("Authorization", `Bearer ${refreshedToken}`);
-        response = await performFetch();
-      }
+      refreshedToken = await sessionRefresher();
     } catch {
-      // Treat a failed refresh like a failed request; sign out below.
+      // Not rejected, just unreachable: keep the session.
+      throw new ApiError("Could not refresh the session", 0);
+    }
+    if (refreshedToken) {
+      headers.set("Authorization", `Bearer ${refreshedToken}`);
+      response = await performFetch();
     }
   }
 

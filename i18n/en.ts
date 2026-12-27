@@ -150,6 +150,8 @@ export const en = {
     cancelButton: "Cancel",
     empty: "No categories yet.",
     duplicate: "A category with that name already exists",
+    deleteConfirm:
+      'Delete "{name}"? Anything in it becomes uncategorised. This can\'t be undone.',
     nonFoodToggle: "Not food",
     nonFoodHint: 'What does "Not food" do?',
     nonFoodTitle: "Not-food categories",
@@ -167,6 +169,7 @@ export const en = {
     cancelButton: "Cancel",
     empty: "No supermarkets yet.",
     duplicate: "A supermarket with that name already exists",
+    deleteConfirm: 'Delete "{name}"? This can\'t be undone.',
     deleteBlocked: "This supermarket has logged prices, so it can't be deleted",
   },
   common: {

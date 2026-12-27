@@ -9,6 +9,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
 import ErrorBanner from "../components/ErrorBanner";
 import ErrorState from "../components/ErrorState";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import LoadingState from "../components/LoadingState";
 import Beet from "../components/mascots/Beet";
 import PriceCaptureEditor, {
@@ -252,254 +253,259 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   const priceCount = prices?.length ?? 0;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <BackButton fallbackHref="/products" label={t.common.back} />
-        <View style={styles.titleBlock}>
-          <Text style={styles.title}>
-            {ingredient?.name ?? t.common.ingredientFallback}
-          </Text>
-          <Text style={styles.subtitle}>
-            {ingredient?.categoryRef?.name ??
-              ingredient?.category ??
-              t.common.uncategorized}
-          </Text>
-        </View>
-      </View>
-
-      {pricesError ? (
-        <ErrorBanner
-          message={t.common.errors.requestFailed}
-          retryLabel={t.common.errors.retry}
-          onRetry={() => void refetch()}
-        />
-      ) : null}
-      <ProductStockButtons actions={stockActions} t={t} />
-
-      {priceCount === 0 ? (
-        <EmptyState
-          mascot={<Beet pose="blankTag" size={110} />}
-          message={t.ingredientHistory.emptyAll}
-        />
-      ) : null}
-
-      {priceCount > 0 ? (
-        <View style={styles.section}>
-          <View style={styles.chipRow}>
-            {/* Series toggle — only when the unit series shows honestly. */}
-            {unitVisible && family ? (
-              <>
-                <Chip
-                  label={t.ingredientHistory.absolutePrice}
-                  active={!effectiveUnitMode}
-                  onPress={() => setUnitMode(false)}
-                />
-                <Chip
-                  label={t.ingredientHistory.unitPriceToggle}
-                  active={effectiveUnitMode}
-                  onPress={() => setUnitMode(true)}
-                />
-              </>
-            ) : null}
+    <KeyboardSafeView style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.header}>
+          <BackButton fallbackHref="/products" label={t.common.back} />
+          <View style={styles.titleBlock}>
+            <Text style={styles.title}>
+              {ingredient?.name ?? t.common.ingredientFallback}
+            </Text>
+            <Text style={styles.subtitle}>
+              {ingredient?.categoryRef?.name ??
+                ingredient?.category ??
+                t.common.uncategorized}
+            </Text>
           </View>
+        </View>
 
-          <View style={styles.chipRow}>
-            {PRICE_RANGES.map((option) => (
-              <Chip
-                key={option}
-                label={rangeLabels[option]}
-                active={range === option}
-                onPress={() => setRange(option)}
-              />
+        {pricesError ? (
+          <ErrorBanner
+            message={t.common.errors.requestFailed}
+            retryLabel={t.common.errors.retry}
+            onRetry={() => void refetch()}
+          />
+        ) : null}
+        <ProductStockButtons actions={stockActions} t={t} />
+
+        {priceCount === 0 ? (
+          <EmptyState
+            mascot={<Beet pose="blankTag" size={110} />}
+            message={t.ingredientHistory.emptyAll}
+          />
+        ) : null}
+
+        {priceCount > 0 ? (
+          <View style={styles.section}>
+            <View style={styles.chipRow}>
+              {/* Series toggle — only when the unit series shows honestly. */}
+              {unitVisible && family ? (
+                <>
+                  <Chip
+                    label={t.ingredientHistory.absolutePrice}
+                    active={!effectiveUnitMode}
+                    onPress={() => setUnitMode(false)}
+                  />
+                  <Chip
+                    label={t.ingredientHistory.unitPriceToggle}
+                    active={effectiveUnitMode}
+                    onPress={() => setUnitMode(true)}
+                  />
+                </>
+              ) : null}
+            </View>
+
+            <View style={styles.chipRow}>
+              {PRICE_RANGES.map((option) => (
+                <Chip
+                  key={option}
+                  label={rangeLabels[option]}
+                  active={range === option}
+                  onPress={() => setRange(option)}
+                />
+              ))}
+            </View>
+
+            <PriceHistoryChart
+              plan={chartPlan}
+              currency={chartPlan.currency}
+              locale={t.locale}
+              yAxisCaption={
+                effectiveUnitMode && family
+                  ? t.ingredientHistory.unitAxisCaption.replace(
+                      "{unit}",
+                      FAMILY_BASE_UNIT[family],
+                    )
+                  : undefined
+              }
+            />
+
+            {series.points.length === 0 ? (
+              <Text style={styles.noteText}>
+                {t.ingredientHistory.emptyInRange}
+              </Text>
+            ) : null}
+            {series.otherCurrencies.map((other) => (
+              <Text key={other.currency} style={styles.noteText}>
+                {t.ingredientHistory.otherCurrencies
+                  .replace("{count}", String(other.count))
+                  .replace("{currency}", other.currency)}
+              </Text>
             ))}
           </View>
+        ) : null}
 
-          <PriceHistoryChart
-            plan={chartPlan}
-            currency={chartPlan.currency}
-            locale={t.locale}
-            yAxisCaption={
-              effectiveUnitMode && family
-                ? t.ingredientHistory.unitAxisCaption.replace(
-                    "{unit}",
-                    FAMILY_BASE_UNIT[family],
+        {storeRows.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>
+              {t.ingredientHistory.storeComparison}
+            </Text>
+            {storeRows.map((row) => {
+              const packText = packagingText(row.price);
+              return (
+                <View key={row.price.id} style={styles.storeRow}>
+                  <View style={styles.storeInfo}>
+                    <Text style={styles.storeName}>
+                      {row.price.supermarket?.name ?? "—"}
+                    </Text>
+                    <Text style={styles.secondary}>
+                      {secondaryText([
+                        row.price.brand,
+                        packText,
+                        t.ingredientHistory.seenSuffix.replace(
+                          "{when}",
+                          formatRelativeShort(row.price.observedAt, t.time),
+                        ),
+                      ])}
+                    </Text>
+                  </View>
+                  <Text style={styles.storeValue}>
+                    {row.unitPrice
+                      ? unitPriceText(row.unitPrice, row.price.currency)
+                      : formatMoney(
+                          row.price.priceMinor,
+                          row.price.currency,
+                          t.locale,
+                        )}
+                  </Text>
+                </View>
+              );
+            })}
+            {storeExcludedCurrencies.map((other) => (
+              <Text key={other.currency} style={styles.noteText}>
+                {t.ingredientHistory.otherCurrencies
+                  .replace("{count}", String(other.count))
+                  .replace("{currency}", other.currency)}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+
+        {recentObservations.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>
+              {t.ingredientHistory.observationsTitle}
+            </Text>
+            {recentObservations.map((price) => {
+              const promo = price.isPromo === true;
+              return (
+                <View key={price.id} style={styles.observationRow}>
+                  <View style={styles.storeInfo}>
+                    <Text style={styles.storeName}>
+                      {price.supermarket?.name ?? "—"}
+                      {promo ? ` · ${t.ingredientHistory.promoTag}` : ""}
+                    </Text>
+                    <Text style={styles.secondary}>
+                      {secondaryText([
+                        price.brand,
+                        packagingText(price),
+                        t.ingredientHistory.seenSuffix.replace(
+                          "{when}",
+                          formatRelativeShort(price.observedAt, t.time),
+                        ),
+                      ])}
+                    </Text>
+                  </View>
+                  <Text style={[styles.storeValue, promo && styles.promoValue]}>
+                    {formatMoney(price.priceMinor, price.currency, t.locale)}
+                  </Text>
+                  <Pressable
+                    onPress={() => setPriceToDelete(price)}
+                    disabled={deletePriceMutation.isPending}
+                    style={styles.rowAction}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.ingredientHistory.deletePrice}
+                  >
+                    <MaterialCommunityIcons
+                      name="delete-outline"
+                      size={size.icon}
+                      color={color.inkMuted}
+                    />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {currency ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t.shoppingList.logPrice}</Text>
+            <PriceCaptureEditor
+              // The editor reads `initial` only on mount; remount when the
+              // prefill arrives (/prices/current can answer after /prices).
+              key={captureInitial ? JSON.stringify(captureInitial) : "empty"}
+              t={t}
+              currency={currency}
+              initial={captureInitial}
+              showStorePicker
+              saving={logPriceMutation.isPending}
+              onSave={handleLogPrice}
+            />
+          </View>
+        ) : null}
+
+        <Pressable
+          onPress={() => setDeleteConfirmOpen(true)}
+          style={styles.deleteButton}
+          disabled={deleteIngredientMutation.isPending}
+          accessibilityRole="button"
+        >
+          <Text style={styles.deleteButtonText}>
+            {deleteIngredientMutation.isPending
+              ? t.common.saving
+              : t.ingredientHistory.deleteIngredient}
+          </Text>
+        </Pressable>
+
+        <ConfirmDialog
+          visible={deleteConfirmOpen}
+          message={t.ingredientHistory.deleteConfirm.replace(
+            "{name}",
+            ingredient?.name ?? t.common.ingredientFallback,
+          )}
+          cancelLabel={t.common.cancel}
+          confirmLabel={t.ingredientHistory.deleteConfirmAction}
+          onCancel={() => setDeleteConfirmOpen(false)}
+          onConfirm={() => void handleDelete()}
+        />
+
+        <ConfirmDialog
+          visible={priceToDelete !== null}
+          message={
+            priceToDelete
+              ? t.ingredientHistory.deletePriceConfirm
+                  .replace(
+                    "{price}",
+                    formatMoney(
+                      priceToDelete.priceMinor,
+                      priceToDelete.currency,
+                      t.locale,
+                    ),
                   )
-                : undefined
-            }
-          />
-
-          {series.points.length === 0 ? (
-            <Text style={styles.noteText}>
-              {t.ingredientHistory.emptyInRange}
-            </Text>
-          ) : null}
-          {series.otherCurrencies.map((other) => (
-            <Text key={other.currency} style={styles.noteText}>
-              {t.ingredientHistory.otherCurrencies
-                .replace("{count}", String(other.count))
-                .replace("{currency}", other.currency)}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
-      {storeRows.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {t.ingredientHistory.storeComparison}
-          </Text>
-          {storeRows.map((row) => {
-            const packText = packagingText(row.price);
-            return (
-              <View key={row.price.id} style={styles.storeRow}>
-                <View style={styles.storeInfo}>
-                  <Text style={styles.storeName}>
-                    {row.price.supermarket?.name ?? "—"}
-                  </Text>
-                  <Text style={styles.secondary}>
-                    {secondaryText([
-                      row.price.brand,
-                      packText,
-                      t.ingredientHistory.seenSuffix.replace(
-                        "{when}",
-                        formatRelativeShort(row.price.observedAt, t.time),
-                      ),
-                    ])}
-                  </Text>
-                </View>
-                <Text style={styles.storeValue}>
-                  {row.unitPrice
-                    ? unitPriceText(row.unitPrice, row.price.currency)
-                    : formatMoney(
-                        row.price.priceMinor,
-                        row.price.currency,
-                        t.locale,
-                      )}
-                </Text>
-              </View>
-            );
-          })}
-          {storeExcludedCurrencies.map((other) => (
-            <Text key={other.currency} style={styles.noteText}>
-              {t.ingredientHistory.otherCurrencies
-                .replace("{count}", String(other.count))
-                .replace("{currency}", other.currency)}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
-      {recentObservations.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {t.ingredientHistory.observationsTitle}
-          </Text>
-          {recentObservations.map((price) => {
-            const promo = price.isPromo === true;
-            return (
-              <View key={price.id} style={styles.observationRow}>
-                <View style={styles.storeInfo}>
-                  <Text style={styles.storeName}>
-                    {price.supermarket?.name ?? "—"}
-                    {promo ? ` · ${t.ingredientHistory.promoTag}` : ""}
-                  </Text>
-                  <Text style={styles.secondary}>
-                    {secondaryText([
-                      price.brand,
-                      packagingText(price),
-                      t.ingredientHistory.seenSuffix.replace(
-                        "{when}",
-                        formatRelativeShort(price.observedAt, t.time),
-                      ),
-                    ])}
-                  </Text>
-                </View>
-                <Text style={[styles.storeValue, promo && styles.promoValue]}>
-                  {formatMoney(price.priceMinor, price.currency, t.locale)}
-                </Text>
-                <Pressable
-                  onPress={() => setPriceToDelete(price)}
-                  disabled={deletePriceMutation.isPending}
-                  style={styles.rowAction}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.ingredientHistory.deletePrice}
-                >
-                  <MaterialCommunityIcons
-                    name="delete-outline"
-                    size={size.icon}
-                    color={color.inkMuted}
-                  />
-                </Pressable>
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {currency ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t.shoppingList.logPrice}</Text>
-          <PriceCaptureEditor
-            // The editor reads `initial` only on mount; remount when the
-            // prefill arrives (/prices/current can answer after /prices).
-            key={captureInitial ? JSON.stringify(captureInitial) : "empty"}
-            t={t}
-            currency={currency}
-            initial={captureInitial}
-            showStorePicker
-            saving={logPriceMutation.isPending}
-            onSave={handleLogPrice}
-          />
-        </View>
-      ) : null}
-
-      <Pressable
-        onPress={() => setDeleteConfirmOpen(true)}
-        style={styles.deleteButton}
-        disabled={deleteIngredientMutation.isPending}
-        accessibilityRole="button"
-      >
-        <Text style={styles.deleteButtonText}>
-          {deleteIngredientMutation.isPending
-            ? t.common.saving
-            : t.ingredientHistory.deleteIngredient}
-        </Text>
-      </Pressable>
-
-      <ConfirmDialog
-        visible={deleteConfirmOpen}
-        message={t.ingredientHistory.deleteConfirm.replace(
-          "{name}",
-          ingredient?.name ?? t.common.ingredientFallback,
-        )}
-        cancelLabel={t.common.cancel}
-        confirmLabel={t.ingredientHistory.deleteConfirmAction}
-        onCancel={() => setDeleteConfirmOpen(false)}
-        onConfirm={() => void handleDelete()}
-      />
-
-      <ConfirmDialog
-        visible={priceToDelete !== null}
-        message={
-          priceToDelete
-            ? t.ingredientHistory.deletePriceConfirm
-                .replace(
-                  "{price}",
-                  formatMoney(
-                    priceToDelete.priceMinor,
-                    priceToDelete.currency,
-                    t.locale,
-                  ),
-                )
-                .replace("{store}", priceToDelete.supermarket?.name ?? "—")
-            : ""
-        }
-        cancelLabel={t.common.cancel}
-        confirmLabel={t.ingredientHistory.deletePriceConfirmAction}
-        onCancel={() => setPriceToDelete(null)}
-        onConfirm={() => void handleDeletePrice()}
-      />
-    </ScrollView>
+                  .replace("{store}", priceToDelete.supermarket?.name ?? "—")
+              : ""
+          }
+          cancelLabel={t.common.cancel}
+          confirmLabel={t.ingredientHistory.deletePriceConfirmAction}
+          onCancel={() => setPriceToDelete(null)}
+          onConfirm={() => void handleDeletePrice()}
+        />
+      </ScrollView>
+    </KeyboardSafeView>
   );
 }
 

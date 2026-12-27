@@ -82,6 +82,7 @@ export default function ShoppingListScreen({
   const [searchText, setSearchText] = useState("");
   const searchRef = useRef<TextInputInstance>(null);
   const [finishing, setFinishing] = useState(false);
+  const pendingTicks = useRef(new Set<Promise<unknown>>());
   // The row sheet: its action list, or one of its editors.
   const [sheet, setSheet] = useState<{
     entryId: string;
@@ -196,13 +197,19 @@ export default function ShoppingListScreen({
   });
 
   const handleToggleChecked = async (entryId: string, checked: boolean) => {
+    // A tick made while the trip is being finished would miss it.
+    if (finishing) return;
+    const tick = updateEntryMutation.mutateAsync({
+      id: entryId,
+      payload: { checked: !checked },
+    });
+    pendingTicks.current.add(tick);
     try {
-      await updateEntryMutation.mutateAsync({
-        id: entryId,
-        payload: { checked: !checked },
-      });
+      await tick;
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
+    } finally {
+      pendingTicks.current.delete(tick);
     }
   };
 
@@ -284,6 +291,14 @@ export default function ShoppingListScreen({
     }
 
     setFinishing(true);
+
+    // The server decides what was bought from the ticks it has saved. If one
+    // didn't save, it was just rolled back and reported: stop there.
+    const ticks = await Promise.allSettled([...pendingTicks.current]);
+    if (ticks.some((tick) => tick.status === "rejected")) {
+      setFinishing(false);
+      return;
+    }
 
     try {
       // Completion records the trip server-side in one transaction: the

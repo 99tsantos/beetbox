@@ -155,6 +155,8 @@ export const pt: Dictionary = {
     cancelButton: "Cancelar",
     empty: "Ainda não há categorias.",
     duplicate: "Já existe uma categoria com esse nome",
+    deleteConfirm:
+      'Eliminar "{name}"? O que contém fica sem categoria. Não é possível desfazer.',
     nonFoodToggle: "Não alimentar",
     nonFoodHint: 'O que faz "Não alimentar"?',
     nonFoodTitle: "Categorias não alimentares",
@@ -172,6 +174,7 @@ export const pt: Dictionary = {
     cancelButton: "Cancelar",
     empty: "Ainda não há supermercados.",
     duplicate: "Já existe um supermercado com esse nome",
+    deleteConfirm: 'Eliminar "{name}"? Não é possível desfazer.',
     deleteBlocked:
       "Este supermercado tem preços registados e não pode ser eliminado",
   },

@@ -19,6 +19,7 @@ import EntrySheet from "../components/EntrySheet";
 import ErrorBanner from "../components/ErrorBanner";
 import ExpenseEditor, { type ExpenseEdit } from "../components/ExpenseEditor";
 import IngredientTypeahead from "../components/IngredientTypeahead";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import Herb from "../components/mascots/Herb";
 import ScreenHeader from "../components/ScreenHeader";
 import SupermarketCombobox from "../components/SupermarketCombobox";
@@ -306,7 +307,7 @@ export default function ExpenseLedgerScreen({
   const isSubmitting = createExpenseMutation.isPending;
 
   return (
-    <View style={styles.container}>
+    <KeyboardSafeView style={styles.container}>
       <ScreenHeader title={t.nav.expenses} />
 
       <View ref={listRef} style={styles.listArea}>
@@ -318,6 +319,7 @@ export default function ExpenseLedgerScreen({
             <Text style={styles.dayHeader}>{section.title}</Text>
           )}
           contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <>
               <View style={styles.monthNav}>
@@ -499,7 +501,7 @@ export default function ExpenseLedgerScreen({
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => void handleConfirmDelete()}
       />
-    </View>
+    </KeyboardSafeView>
   );
 }
 

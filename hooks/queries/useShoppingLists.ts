@@ -116,9 +116,26 @@ export function useAddShoppingListEntry() {
   });
 }
 
+const updateEntryKey = ["shopping-list-entries", "update"] as const;
+
 export function useUpdateShoppingListEntry() {
   const queryClient = useQueryClient();
+
+  // Touches only this entry, so ticks in flight on other rows keep theirs.
+  const setChecked = (id: string, checked: boolean) =>
+    queryClient.setQueriesData<ShoppingList>(
+      { queryKey: shoppingListKeys.current },
+      (list) =>
+        list && {
+          ...list,
+          entries: list.entries.map((entry) =>
+            entry.id === id ? { ...entry, checked } : entry,
+          ),
+        },
+    );
+
   return useMutation({
+    mutationKey: updateEntryKey,
     mutationFn: ({
       id,
       payload,
@@ -129,31 +146,20 @@ export function useUpdateShoppingListEntry() {
     // A tick shows at once: write `checked` into the cached current list,
     // roll back if the request fails (the global toast reports it).
     onMutate: async ({ id, payload }) => {
-      if (payload.checked === undefined) return undefined;
+      if (payload.checked === undefined) return;
       await queryClient.cancelQueries({ queryKey: shoppingListKeys.current });
-      const previous = queryClient.getQueriesData<ShoppingList>({
-        queryKey: shoppingListKeys.current,
-      });
-      queryClient.setQueriesData<ShoppingList>(
-        { queryKey: shoppingListKeys.current },
-        (list) =>
-          list && {
-            ...list,
-            entries: list.entries.map((entry) =>
-              entry.id === id
-                ? { ...entry, checked: payload.checked as boolean }
-                : entry,
-            ),
-          },
-      );
-      return { previous };
+      setChecked(id, payload.checked);
     },
-    onError: (_error, _variables, context) => {
-      for (const [key, data] of context?.previous ?? []) {
-        queryClient.setQueryData(key, data);
+    onError: (_error, { id, payload }) => {
+      if (payload.checked !== undefined) setChecked(id, !payload.checked);
+    },
+    // Only the last one in flight refetches: an earlier refetch would show
+    // the server's old value for ticks it hasn't received yet.
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: updateEntryKey }) === 1) {
+        invalidateShoppingLists(queryClient);
       }
     },
-    onSettled: () => invalidateShoppingLists(queryClient),
   });
 }
 

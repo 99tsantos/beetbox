@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import type { Category } from "../apis/types";
 import BackButton from "../components/BackButton";
 import EntrySheet from "../components/EntrySheet";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import ManageNamedList from "../components/ManageNamedList";
 import ScreenHeader from "../components/ScreenHeader";
 import {
@@ -29,8 +30,12 @@ export default function ManageCategoriesScreen({
 }: ManageCategoriesScreenProps) {
   const styles = useStyles();
   const { color } = useTheme();
-  const { data: categories = [], isLoading: loading } =
-    useCategoriesQuery(type);
+  const {
+    data: categories = [],
+    isLoading: loading,
+    error,
+    refetch,
+  } = useCategoriesQuery(type);
   const createCategoryMutation = useCreateCategory();
   const updateCategoryMutation = useUpdateCategory();
   const deleteCategoryMutation = useDeleteCategory();
@@ -91,7 +96,7 @@ export default function ManageCategoriesScreen({
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardSafeView style={styles.container}>
       <ScreenHeader
         title={t.manageCategories.title}
         leading={
@@ -119,6 +124,8 @@ export default function ManageCategoriesScreen({
           items={categories}
           loading={loading}
           submitting={submitting}
+          loadFailed={!!error}
+          onRetry={() => void refetch()}
           labels={{
             addPlaceholder: t.manageCategories.addPlaceholder,
             addButton: t.manageCategories.addButton,
@@ -128,6 +135,8 @@ export default function ManageCategoriesScreen({
             saveButton: t.manageCategories.saveButton,
             cancelButton: t.manageCategories.cancelButton,
             empty: t.manageCategories.empty,
+            deleteConfirm: t.manageCategories.deleteConfirm,
+            retry: t.common.errors.retry,
             duplicate: t.manageCategories.duplicate,
             requestFailed: t.common.errors.requestFailed,
           }}
@@ -145,7 +154,7 @@ export default function ManageCategoriesScreen({
         closeLabel={t.common.close}
         actions={[]}
       />
-    </View>
+    </KeyboardSafeView>
   );
 }
 
@@ -157,14 +166,12 @@ const useStyles = makeStyles((color) => ({
   body: {
     flex: 1,
     paddingHorizontal: space.lg,
-    paddingTop: space.md,
-    paddingBottom: space.md,
   },
   hintRow: {
+    marginTop: space.md,
     flexDirection: "row",
     alignItems: "center",
     gap: space.xs,
-    marginBottom: space.md,
   },
   hintText: {
     ...text.label,

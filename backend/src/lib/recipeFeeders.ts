@@ -4,9 +4,9 @@
 
 import type { CheerioAPI } from "cheerio";
 import * as cheerio from "cheerio";
-import { normalizeName } from "./normalizeName.js";
 import {
   emptyRecipeDraft,
+  mergeIngredient,
   parseIngredientLine,
   parsePastedRecipe,
   type RecipeDraft,
@@ -75,6 +75,160 @@ const yieldToServings = (value: unknown): number | null => {
 const asCleanLine = (value: string): string =>
   value.replace(/\s+/g, " ").trim();
 
+// ---- page text --------------------------------------------------------------
+
+// Cheerio's `.text()` repeats a nested element's text at every level, so a
+// small page of deeply nested tags could fill the server's memory. These two
+// visit each node once (a loop, not recursion) and stop at a cap.
+
+type PageNode = ReturnType<CheerioAPI["root"]>[0]["children"][number];
+
+const MAX_FIELD_TEXT = 5_000;
+const MAX_PAGE_TEXT = 200_000;
+
+// Building the tree gets slower with every open tag: 50,000 nested ones (under
+// 1 MB) block the server for most of a minute. Real pages stay below 100, so
+// this is checked on the raw text, before parsing.
+const MAX_OPEN_TAGS = 500;
+
+// Tags that need no closing tag, so unclosed ones don't mean nesting.
+const SELF_CLOSING_TAGS = new Set(
+  (
+    "area base br col embed hr img input link meta source track wbr " +
+    "p li dt dd tr td th thead tbody tfoot colgroup option optgroup"
+  ).split(" "),
+);
+
+const isTooDeep = (html: string): boolean => {
+  // Per tag name, so a stray `</x>` can't hide an open `<div>`.
+  const open = new Map<string, number>();
+  let total = 0;
+  for (const match of html.matchAll(/<(\/?)([a-z][a-z0-9]*)/gi)) {
+    const tag = match[2].toLowerCase();
+    if (SELF_CLOSING_TAGS.has(tag)) continue;
+    const count = open.get(tag) ?? 0;
+    if (!match[1]) {
+      open.set(tag, count + 1);
+      total++;
+      if (total > MAX_OPEN_TAGS) return true;
+    } else if (count > 0) {
+      open.set(tag, count - 1);
+      total--;
+    }
+  }
+  return false;
+};
+
+const MAX_PAGE_LINES = 2_000;
+
+const SKIPPED_TAGS = new Set(["script", "style", "noscript", "head"]);
+const LINE_TAGS = new Set([
+  "p",
+  "li",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "td",
+  "dt",
+  "dd",
+]);
+
+// One element's text as one clean line.
+const fieldText = (element: PageNode | undefined): string => {
+  if (!element) return "";
+  let out = "";
+  const stack: PageNode[] = [element];
+  while (stack.length > 0 && out.length < MAX_FIELD_TEXT) {
+    const node = stack.pop() as PageNode;
+    if (node.type === "text") {
+      out += node.data;
+    } else if ("children" in node) {
+      for (let i = node.children.length - 1; i >= 0; i--) {
+        stack.push(node.children[i]);
+      }
+    }
+  }
+  return asCleanLine(out.slice(0, MAX_FIELD_TEXT));
+};
+
+// Elements under `root` with one of these `itemprop`s, in page order. Not
+// Cheerio's `.find()`: it sorts and dedupes its matches in quadratic time, so
+// 50,000 matching tags would block the server.
+const findByProp = (
+  root: PageNode,
+  props: string[],
+  limit: number,
+): PageNode[] => {
+  const found: PageNode[] = [];
+  const stack: PageNode[] = [root];
+  while (stack.length > 0 && found.length < limit) {
+    const node = stack.pop() as PageNode;
+    if (!("children" in node)) continue;
+    if (
+      node !== root &&
+      "attribs" in node &&
+      props.includes(node.attribs.itemprop)
+    ) {
+      found.push(node);
+    }
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      stack.push(node.children[i]);
+    }
+  }
+  return found;
+};
+
+// The page's readable text, one line per paragraph, list item, heading or
+// table cell. A nested one (`<li><p>…`) ends its parent's line, so nothing is
+// listed twice.
+const pageLines = ($: CheerioAPI): string[] => {
+  const lines: string[] = [];
+  let line = "";
+  let total = 0;
+  let depth = 0;
+  const endLine = () => {
+    const text = asCleanLine(line);
+    if (text) lines.push(text);
+    line = "";
+  };
+
+  // "end" marks where a line element closes.
+  const stack: Array<PageNode | "end"> = [...$.root()[0].children].reverse();
+  while (
+    stack.length > 0 &&
+    total < MAX_PAGE_TEXT &&
+    lines.length < MAX_PAGE_LINES
+  ) {
+    const node = stack.pop() as PageNode | "end";
+    if (node === "end") {
+      endLine();
+      depth--;
+      continue;
+    }
+    if (node.type === "text") {
+      if (depth > 0) {
+        const text = node.data.slice(0, MAX_PAGE_TEXT - total);
+        line += text;
+        total += text.length;
+      }
+      continue;
+    }
+    if (!("children" in node)) continue;
+    if ("name" in node && SKIPPED_TAGS.has(node.name)) continue;
+    if ("name" in node && LINE_TAGS.has(node.name)) {
+      endLine();
+      depth++;
+      stack.push("end");
+    }
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      stack.push(node.children[i]);
+    }
+  }
+  endLine();
+  return lines;
+};
+
 // Real pages nest HowToSection one or two levels; anything deeper is hostile
 // or broken, and unbounded recursion would overflow the stack (a 500).
 const MAX_SECTION_DEPTH = 5;
@@ -118,17 +272,7 @@ const parseIngredientLines = (lines: string[]): RecipeDraftIngredient[] => {
     if (merged.length >= MAX_INGREDIENTS) break;
     const parsed = parseIngredientLine(asCleanLine(rawLine));
     if (!parsed) continue;
-    const key = normalizeName(parsed.rawName);
-    const existing = merged.find((row) => normalizeName(row.rawName) === key);
-    if (existing) {
-      if (parsed.note) {
-        existing.note = existing.note
-          ? `${existing.note}; ${parsed.note}`
-          : parsed.note;
-      }
-      continue;
-    }
-    merged.push(parsed);
+    mergeIngredient(merged, parsed);
   }
   return merged;
 };
@@ -230,7 +374,8 @@ const firstImageUrl = (value: unknown): string | null => {
 
 const extractJsonLd = ($: CheerioAPI): FeederData | null => {
   const candidates: Record<string, unknown>[] = [];
-  $('script[type="application/ld+json"]').each((_index, element) => {
+  const scripts = $('script[type="application/ld+json"]').slice(0, 50);
+  scripts.each((_index, element) => {
     const raw = $(element).contents().text();
     if (!raw.trim()) return;
     try {
@@ -277,50 +422,56 @@ const extractJsonLd = ($: CheerioAPI): FeederData | null => {
 
 // ---- microdata feeder --------------------------------------------------------
 
+// Past the draft caps on purpose, so an over-long recipe still gets its
+// "too many" warning.
+const MAX_MICRODATA_ROWS = 200;
+
 const extractMicrodata = ($: CheerioAPI): FeederData | null => {
   const scope = $('*[itemtype*="schema.org/Recipe"]').first();
   if (scope.length === 0) return null;
 
+  const first = (name: string): PageNode | undefined =>
+    findByProp(scope[0], [name], 1)[0];
+  const attribute = (
+    element: PageNode | undefined,
+    name: string,
+  ): string | undefined =>
+    element && "attribs" in element ? element.attribs[name] : undefined;
   const prop = (name: string): string | null => {
-    const element = scope.find(`*[itemprop="${name}"]`).first();
-    return element.length > 0 ? asCleanLine(element.text()) : null;
+    const element = first(name);
+    return element ? fieldText(element) : null;
   };
 
-  const imageElement = scope.find('*[itemprop="image"]').first();
+  const imageElement = first("image");
   const imageUrl =
-    imageElement.attr("content") ??
-    imageElement.attr("src") ??
-    (imageElement.length > 0 ? imageElement.text() : null);
+    attribute(imageElement, "content") ??
+    attribute(imageElement, "src") ??
+    fieldText(imageElement);
 
   return {
     title: prop("name"),
     description: prop("description"),
     imageUrl: imageUrl?.trim() ? imageUrl.trim() : null,
     prepTimeMin: durationToMinutes(
-      scope.find('*[itemprop="prepTime"]').first().attr("datetime") ??
-        prop("prepTime"),
+      attribute(first("prepTime"), "datetime") ?? prop("prepTime"),
     ),
     // cookTime falls back to totalTime when the page splits time differently.
     cookTimeMin:
       durationToMinutes(
-        scope.find('*[itemprop="cookTime"]').first().attr("datetime") ??
-          prop("cookTime"),
+        attribute(first("cookTime"), "datetime") ?? prop("cookTime"),
       ) ?? durationToMinutes(prop("totalTime")),
     servings: yieldToServings(prop("recipeYield")),
-    ingredientLines: scope
-      .find('*[itemprop="recipeIngredient"], *[itemprop="ingredients"]')
-      .map((_index, element) => asCleanLine($(element).text()))
-      .get()
+    ingredientLines: findByProp(
+      scope[0],
+      ["recipeIngredient", "ingredients"],
+      MAX_MICRODATA_ROWS,
+    )
+      .map(fieldText)
       .filter((line) => line.length > 0),
-    stepLines: scope
-      .find('*[itemprop="recipeInstructions"]')
-      .map((_index, element) => {
-        const nested = $(element).find('*[itemprop="text"]').first();
-        return asCleanLine(
-          nested.length > 0 ? nested.text() : $(element).text(),
-        );
-      })
-      .get()
+    stepLines: findByProp(scope[0], ["recipeInstructions"], MAX_MICRODATA_ROWS)
+      .map((element) =>
+        fieldText(findByProp(element, ["text"], 1)[0] ?? element),
+      )
       .filter((line) => line.length > 0),
   };
 };
@@ -331,6 +482,7 @@ export const extractRecipeDraftFromHtml = (
   html: string,
   finalUrl: string,
 ): RecipeDraft | null => {
+  if (isTooDeep(html)) return null;
   const $ = cheerio.load(html);
 
   // Site-level metadata fills gaps regardless of which feeder wins.
@@ -362,14 +514,7 @@ export const extractRecipeDraftFromHtml = (
   }
 
   // Last resort: strip the page to text lines and run the paste heuristics.
-  const pageText: string[] = [];
-  $("script, style, noscript, head").remove();
-  $("p, li, h1, h2, h3, h4, td, dt, dd").each((_index, element) => {
-    const text = asCleanLine($(element).text());
-    if (text) pageText.push(text);
-  });
-
-  const pasted = parsePastedRecipe(pageText.join("\n"), finalUrl);
+  const pasted = parsePastedRecipe(pageLines($).join("\n"), finalUrl);
   if (!pasted) return null;
   return {
     ...pasted,

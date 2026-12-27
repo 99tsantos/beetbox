@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import BackButton from "../components/BackButton";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import ManageNamedList from "../components/ManageNamedList";
 import ScreenHeader from "../components/ScreenHeader";
 import {
@@ -20,8 +21,12 @@ export default function ManageSupermarketsScreen({
   t,
 }: ManageSupermarketsScreenProps) {
   const styles = useStyles();
-  const { data: supermarkets = [], isLoading: loading } =
-    useSupermarketsQuery();
+  const {
+    data: supermarkets = [],
+    isLoading: loading,
+    error,
+    refetch,
+  } = useSupermarketsQuery();
   const createSupermarketMutation = useCreateSupermarket();
   const updateSupermarketMutation = useUpdateSupermarket();
   const deleteSupermarketMutation = useDeleteSupermarket();
@@ -43,7 +48,7 @@ export default function ManageSupermarketsScreen({
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardSafeView style={styles.container}>
       <ScreenHeader
         title={t.manageSupermarkets.title}
         leading={
@@ -55,6 +60,8 @@ export default function ManageSupermarketsScreen({
           items={supermarkets}
           loading={loading}
           submitting={submitting}
+          loadFailed={!!error}
+          onRetry={() => void refetch()}
           labels={{
             addPlaceholder: t.manageSupermarkets.addPlaceholder,
             addButton: t.manageSupermarkets.addButton,
@@ -64,6 +71,8 @@ export default function ManageSupermarketsScreen({
             saveButton: t.manageSupermarkets.saveButton,
             cancelButton: t.manageSupermarkets.cancelButton,
             empty: t.manageSupermarkets.empty,
+            deleteConfirm: t.manageSupermarkets.deleteConfirm,
+            retry: t.common.errors.retry,
             duplicate: t.manageSupermarkets.duplicate,
             deleteBlocked: t.manageSupermarkets.deleteBlocked,
             requestFailed: t.common.errors.requestFailed,
@@ -73,7 +82,7 @@ export default function ManageSupermarketsScreen({
           onDelete={handleDelete}
         />
       </View>
-    </View>
+    </KeyboardSafeView>
   );
 }
 
@@ -85,7 +94,5 @@ const useStyles = makeStyles((color) => ({
   body: {
     flex: 1,
     paddingHorizontal: space.lg,
-    paddingTop: space.md,
-    paddingBottom: space.md,
   },
 }));

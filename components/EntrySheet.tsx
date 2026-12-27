@@ -11,9 +11,11 @@ import {
   View,
 } from "react-native";
 
+import { useSheetNotice } from "../hooks/useSheetNotice";
 import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
+import SheetNotice from "./SheetNotice";
 
 export type EntrySheetAction = {
   key: string;
@@ -53,6 +55,7 @@ export default function EntrySheet({
   const styles = useStyles();
   const { color } = useTheme();
   const slideIn = useSheetSlideIn(visible, contentKey);
+  const notice = useSheetNotice(visible, contentKey);
 
   return (
     <Modal
@@ -95,6 +98,8 @@ export default function EntrySheet({
                 />
               </Pressable>
             </View>
+
+            <SheetNotice notice={notice} />
 
             {children ? (
               <ScrollView keyboardShouldPersistTaps="handled">
