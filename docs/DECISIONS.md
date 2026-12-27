@@ -100,6 +100,9 @@ How to use this file:
 ## Engineering
 
 - **Errors reach the user.** A global `MutationCache.onError` toasts every failed mutation; mutations that show their own message set `meta: { handlesOwnError: true }`. [2026-11-30]
+- **Only a rejected session signs the user out.** A session that couldn't be checked (offline, Supabase down) throws and reads as a network error; at startup it shows a retry screen, never sign-in. [2026-12-27]
+- **Messages inside sheets:** a native `Modal` covers the toast, so `EntrySheet` and `IngredientModal` also show it themselves (`hooks/useSheetNotice.ts`). New sheets need the same. [2026-12-27]
+- **Edit forms open only once their data is in them,** filled once from a finished fetch: saving replaces the whole recipe, and a background refetch must not overwrite typing. [2026-12-27]
 - **Offline loads fail, they don't pause.** Queries run with `networkMode: "always"` (`lib/queryClient.ts`), because a paused query has no data and no error and looks like an empty list. `refetchOnReconnect` is set by hand, since that mode turns it off. [2026-12-25]
 - **Server error text is never shown raw.** Known statuses map to i18n keys at the call site, so es/pt users never see English server text. [2026-11-30]
 - **Every UI string exists in en, es and pt;** es/pt are typed against `en` so a missing key fails `tsc`. [2026-11-30]

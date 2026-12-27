@@ -137,6 +137,9 @@ Shipped but only checked on web. Delete a line once you've seen it work on the p
 - [ ] Detail pages (recipe, product) open and back works
 - [ ] Recipe edit: clearing optional fields saves; leaving the form resets it
 - [ ] Pantry stepper: steps 100 g/ml, 0.5 kg/L, one tap at a time
+- [ ] Keyboard: on Expenses, a product's page and the Manage screens it doesn't cover the field, and one tap on a button works while typing
+- [ ] A failed save inside a sheet (airplane mode) shows its message in the sheet
+- [ ] Opening the app in airplane mode after an hour away shows "Can't reach the server", not sign-in, and Retry works once back online
 - [ ] Saving something doesn't jump the list's scroll position
 
 ## Parked
