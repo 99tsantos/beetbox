@@ -16,6 +16,7 @@ export type PriceCaptureInput = {
   packQty: number | null;
   packUnit: string | null;
   brand: string | null;
+  isPromo: boolean;
 };
 
 type PriceCaptureInitial = {
@@ -25,6 +26,7 @@ type PriceCaptureInitial = {
   packQty?: number | null;
   packUnit?: string | null;
   brand?: string | null;
+  isPromo?: boolean | null;
 };
 
 type PriceCaptureEditorProps = {
@@ -66,6 +68,9 @@ export default function PriceCaptureEditor({
     initial?.packUnit ?? null,
   );
   const [brand, setBrand] = useState(initial?.brand ?? "");
+  // Starts on when the prefilled price was a promo, so saving it again doesn't
+  // record it as the normal price.
+  const [isPromo, setIsPromo] = useState(initial?.isPromo === true);
   const [supermarketId, setSupermarketId] = useState<string | null>(
     initial?.supermarketId ?? null,
   );
@@ -102,6 +107,7 @@ export default function PriceCaptureEditor({
       packQty: parsedPackQty,
       packUnit: parsedPackQty === null ? null : packUnit,
       brand: brand.trim() || null,
+      isPromo,
     });
   };
 
@@ -164,6 +170,17 @@ export default function PriceCaptureEditor({
         style={styles.input}
       />
 
+      <Pressable
+        role="switch"
+        aria-checked={isPromo}
+        onPress={() => setIsPromo((current) => !current)}
+        style={[styles.toggle, isPromo && styles.toggleSelected]}
+      >
+        <Text style={[styles.toggleText, isPromo && styles.toggleTextSelected]}>
+          {t.shoppingList.onPromo}
+        </Text>
+      </Pressable>
+
       <View style={styles.actions}>
         {onCancel ? (
           <Pressable
@@ -219,6 +236,26 @@ const useStyles = makeStyles((color) => ({
   errorText: {
     ...text.caption,
     color: color.danger,
+  },
+  toggle: {
+    alignSelf: "flex-start",
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.sm,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+  },
+  toggleSelected: {
+    backgroundColor: color.fill,
+    borderColor: color.fill,
+  },
+  toggleText: {
+    ...text.label,
+    color: color.ink,
+  },
+  toggleTextSelected: {
+    color: color.onFill,
   },
   actions: {
     flexDirection: "row",

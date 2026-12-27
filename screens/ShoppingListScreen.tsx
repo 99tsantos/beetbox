@@ -157,6 +157,7 @@ export default function ShoppingListScreen({
       packQty: samePrice?.packQty ?? null,
       packUnit: samePrice?.packUnit ?? null,
       brand: samePrice?.brand ?? null,
+      isPromo: samePrice?.isPromo ?? null,
     };
   };
 

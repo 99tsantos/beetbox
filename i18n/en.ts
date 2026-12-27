@@ -239,6 +239,7 @@ export const en = {
     unpricedTitle: "Rows without a price",
     otherCurrencies: "{count} in {currency} excluded",
     logPrice: "Log price",
+    onPromo: "On promo",
     priceLogged: "Price logged",
     tripRecorded: "Trip recorded",
     tripRecordedWithTotal: "Trip recorded · {total}",

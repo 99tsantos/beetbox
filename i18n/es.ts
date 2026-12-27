@@ -246,6 +246,7 @@ export const es: Dictionary = {
     unpricedTitle: "Filas sin precio",
     otherCurrencies: "{count} en {currency} excluidos",
     logPrice: "Registrar precio",
+    onPromo: "En oferta",
     priceLogged: "Precio registrado",
     tripRecorded: "Compra registrada",
     tripRecordedWithTotal: "Compra registrada · {total}",
