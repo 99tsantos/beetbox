@@ -17,7 +17,7 @@ npm run ios
 npm run web
 npm run dev:be
 npm run db:setup
-npm run start:all
+npm run start:all   # applies migrations only when the database is local
 ```
 
 The app uses Expo Router; its routes are in `app/`, and the Expo config is in

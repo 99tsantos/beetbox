@@ -67,8 +67,9 @@ How to use this file:
 - **Paste first, network last;** parsing never writes, and every import goes through a mandatory review screen. [2026-11-08]
 - **Unknown units pass through as raw text,** never guessed. [2026-11-08]
 - **URL fetch is locked down:** auth required, http(s) and standard ports only, DNS re-resolved per hop with private/loopback/link-local/CGNAT ranges blocked, ≤2 redirects, one 8 s deadline over the whole download, 2 MB cap, `text/html` only, no image fetches. [2026-11-29]
-- **Import has its own per-user rate limits,** applied after auth: URL 1/30 s and 20/day, paste 1/3 s and 200/day. In memory, single instance. The global per-IP limiter is only a coarse guard. [2026-12-05]
+- **Import has its own per-user rate limits,** applied after auth: URL 1/30 s and 20/day, paste 1/3 s and 200/day. In memory, single instance. [2026-12-05]
 - **Imported pages are hostile until parsed:** more than 500 open tags is refused before parsing, and page text is read with our own capped, single-pass walks in `backend/src/lib/recipeFeeders.ts`, not Cheerio's `.text()` / `.find()` / `.remove()` on many matches, whose cost explodes on crafted pages. [2026-12-27]
+- **Pages are parsed with `htmlparser2`, not Cheerio's default `parse5`,** which compares every attribute with all earlier ones: one tag with 150,000 blocked the server for over a minute. [2026-12-27]
 - **Repeated ingredients add up** within a unit group ("200 g butter" + "50 g butter" = 250 g); an amount that can't be added goes to the note. [2026-12-27]
 - **No per-site support promise** in the copy: "works best on sites with structured recipe data; paste always works." [2026-11-08]
 

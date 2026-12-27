@@ -483,7 +483,10 @@ export const extractRecipeDraftFromHtml = (
   finalUrl: string,
 ): RecipeDraft | null => {
   if (isTooDeep(html)) return null;
-  const $ = cheerio.load(html);
+  // htmlparser2 instead of the default parse5, which compares every attribute
+  // with all earlier ones: a tag with 150,000 of them blocked the server for
+  // over a minute.
+  const $ = cheerio.load(html, { xml: { xmlMode: false } });
 
   // Site-level metadata fills gaps regardless of which feeder wins.
   const metaTitle = asCleanLine(

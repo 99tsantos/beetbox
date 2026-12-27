@@ -113,8 +113,17 @@ await server.register(helmet);
 // Must be registered before the routes so its hook applies to them.
 await server.register(compress, { global: true });
 
+const isHealthCheck = (request: FastifyRequest): boolean =>
+  request.url.split("?")[0] === "/health";
+
+// Runs after the login check below, so it counts per signed-in user. Not per
+// address: behind Render's proxy every request seems to come from 127.0.0.1.
 await server.register(rateLimit, {
   global: true,
+  keyGenerator: (request) =>
+    isHealthCheck(request) || request.method === "OPTIONS"
+      ? request.ip
+      : request.userId,
   max: (request) =>
     request.method === "GET" ||
     request.method === "HEAD" ||
@@ -123,8 +132,7 @@ await server.register(rateLimit, {
       : 100,
   timeWindow: "1 minute",
   allowList: (request) => {
-    const url = request.url.split("?")[0];
-    if (url === "/health") {
+    if (isHealthCheck(request)) {
       return true;
     }
     if (process.env.NODE_ENV !== "production") {
@@ -177,22 +185,47 @@ server.get("/health", async () => ({
   timestamp: new Date().toISOString(),
 }));
 
+// Requests without a valid login never reach the limiter above, so they get
+// their own, per visitor. Cloudflare, in front of Render, puts the visitor's
+// address in this header; it is only good enough for counting, not for access.
+const countRejectedLogin = server.createRateLimit({
+  max: 60,
+  timeWindow: "1 minute",
+  keyGenerator: (request) => {
+    const visitor = request.headers["cf-connecting-ip"];
+    return `rejected:${typeof visitor === "string" ? visitor : request.ip}`;
+  },
+});
+
 // onRequest (not preHandler) so an unauthenticated caller cannot make the
 // server parse and validate large request bodies.
 server.addHook("onRequest", async (request, reply) => {
   if (request.method === "OPTIONS") {
     return;
   }
-  if (request.url.split("?")[0] === "/health") {
+  if (isHealthCheck(request)) {
     return;
   }
+
+  const rejectLogin = async () => {
+    const limit = await countRejectedLogin(request);
+    return !limit.isAllowed && limit.isExceeded
+      ? reply.code(429).send({ error: "Too many requests" })
+      : reply.code(401).send({ error: "Unauthorized" });
+  };
 
   // RFC 7235 allows any casing for the auth scheme, e.g. "bearer ...".
   const bearerToken = /^Bearer\s+(.+)$/i.exec(
     request.headers.authorization ?? "",
   )?.[1];
   if (!bearerToken?.trim()) {
-    return reply.code(401).send({ error: "Unauthorized" });
+    return rejectLogin();
+  }
+
+  // Over the limit: don't even check the token.
+  const rejected = await countRejectedLogin(request, { increment: false });
+  if (!rejected.isAllowed && rejected.isExceeded) {
+    return reply.code(429).send({ error: "Too many requests" });
   }
 
   let user: Awaited<ReturnType<typeof verifyAccessToken>>;
@@ -205,7 +238,7 @@ server.addHook("onRequest", async (request, reply) => {
       request.log.error({ err: error }, "Access token verification failed");
       return reply.code(503).send({ error: "Service unavailable" });
     }
-    return reply.code(401).send({ error: "Unauthorized" });
+    return rejectLogin();
   }
 
   request.userId = user.userId;
