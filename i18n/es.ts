@@ -67,11 +67,10 @@ export const es: Dictionary = {
     yourKitchen: "Tu cocina",
     categories: "Categorías",
     supermarkets: "Supermercados",
-    tipsLabel: "Consejos",
-    replayTips: "Mostrar los consejos otra vez",
-    replayTipsDone: "Los consejos volverán a aparecer al abrir cada pestaña.",
-    replayTipsError:
-      "No se pudieron restablecer los consejos. Inténtalo de nuevo.",
+    introLabel: "Introducción y consejos",
+    replayIntro: "Repetir introducción y consejos",
+    replayIntroError:
+      "No se pudieron repetir la introducción y los consejos. Inténtalo de nuevo.",
     account: "Cuenta",
     signedInAs: "Sesión iniciada como",
     household: {

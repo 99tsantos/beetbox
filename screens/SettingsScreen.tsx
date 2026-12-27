@@ -10,7 +10,7 @@ import ScreenHeader from "../components/ScreenHeader";
 import type { LanguageCode } from "../i18n";
 import { useLanguage, useT } from "../i18n/LanguageProvider";
 import type { CurrencyCode } from "../lib/money";
-import { showApiError, showError, showSuccess } from "../lib/toast";
+import { showApiError, showError } from "../lib/toast";
 import {
   makeStyles,
   type ThemePreference,
@@ -30,7 +30,7 @@ type SettingsScreenProps = {
   onManageCategories?: () => void;
   onManageSupermarkets?: () => void;
   onManageHousehold?: () => void;
-  onReplayTips?: () => Promise<void>;
+  onReplayIntro?: () => Promise<void>;
   onSignOut?: () => void | Promise<void>;
 };
 
@@ -44,7 +44,7 @@ export default function SettingsScreen({
   onManageCategories,
   onManageSupermarkets,
   onManageHousehold,
-  onReplayTips,
+  onReplayIntro,
   onSignOut,
 }: SettingsScreenProps) {
   const t = useT();
@@ -77,13 +77,12 @@ export default function SettingsScreen({
     }
   };
 
-  const handleReplayTips = async () => {
+  const handleReplayIntro = async () => {
     try {
-      await onReplayTips?.();
-      showSuccess(t.settings.replayTipsDone);
+      await onReplayIntro?.();
     } catch (error) {
       console.error("Could not clear the seen tips", error);
-      showError(t.settings.replayTipsError);
+      showError(t.settings.replayIntroError);
     }
   };
 
@@ -246,13 +245,13 @@ export default function SettingsScreen({
           </View>
         ) : null}
 
-        {onReplayTips ? (
+        {onReplayIntro ? (
           <View style={styles.card}>
-            <Text style={styles.label}>{t.settings.tipsLabel}</Text>
+            <Text style={styles.label}>{t.settings.introLabel}</Text>
             <SettingsRow
               icon="lightbulb-outline"
-              label={t.settings.replayTips}
-              onPress={() => void handleReplayTips()}
+              label={t.settings.replayIntro}
+              onPress={() => void handleReplayIntro()}
               chevron={false}
             />
           </View>
