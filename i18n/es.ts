@@ -194,6 +194,8 @@ export const es: Dictionary = {
     saveChanges: "Guardar cambios",
     saving: "Guardando...",
     loading: "Cargando...",
+    showingSaved:
+      "Mostrando tus últimas listas guardadas. Despertando el servidor…",
     wakingUp: "Despertando el servidor… puede tardar un minuto.",
     searchIngredients: "Buscar ingredientes...",
     noIngredientsFound: "Ningún ingrediente coincide con tu búsqueda.",
