@@ -1,21 +1,14 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
 import type { RecipeDraft } from "../apis/recipes";
 import BackButton from "../components/BackButton";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import UnitPicker from "../components/UnitPicker";
 import {
   ingredientKeys,
@@ -330,11 +323,7 @@ export default function RecipeImportScreen({ t }: Props) {
 
   if (stage === "input") {
     return (
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={20}
-      >
+      <KeyboardSafeView style={styles.container}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -402,16 +391,12 @@ export default function RecipeImportScreen({ t }: Props) {
             </Pressable>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
     );
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={20}
-    >
+    <KeyboardSafeView style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -720,7 +705,7 @@ export default function RecipeImportScreen({ t }: Props) {
         submitting={submittingIngredient || createIngredientMutation.isPending}
         t={t}
       />
-    </KeyboardAvoidingView>
+    </KeyboardSafeView>
   );
 }
 

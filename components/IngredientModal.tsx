@@ -6,7 +6,6 @@ import {
   Animated,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -17,8 +16,8 @@ import {
 // import { parsePriceInput } from "../lib/parsePrice";
 import type { PriceCurrency } from "../apis/ingredients";
 import type { ProductStockActions } from "../hooks/useProductStockActions";
+import { useSheetMotion } from "../hooks/useSheetMotion";
 import { useSheetNotice } from "../hooks/useSheetNotice";
-import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
 import type { TranslationDictionary } from "../i18n";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
@@ -120,7 +119,7 @@ export default function IngredientModal({
 }: IngredientModalProps) {
   const styles = useStyles();
   const { color } = useTheme();
-  const slideIn = useSheetSlideIn(visible);
+  const sheetMotion = useSheetMotion(visible, onClose);
   const notice = useSheetNotice(visible, mode);
   // PRICE_HIDDEN: price validation state unused while the price UI is hidden.
   // const [priceErrorMessage, setPriceErrorMessage] = useState<string | null>(
@@ -214,7 +213,9 @@ export default function IngredientModal({
       visible={visible}
       onRequestClose={onClose}
     >
-      <View style={styles.modalContainer}>
+      {/* Fills the window, so its padding lifts the sheet above the keyboard.
+          "height" would shrink it towards the bottom, behind the keyboard. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.modalContainer}>
         <Pressable
           accessible={false}
           importantForAccessibility="no"
@@ -222,74 +223,73 @@ export default function IngredientModal({
           onPress={onClose}
         />
 
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={20}
-          style={styles.sheetWrapper}
+        <Animated.View
+          style={[styles.sheet, sheetMotion.style]}
+          {...sheetMotion.sheetHandlers}
         >
-          <Animated.View style={[styles.sheet, slideIn]}>
+          <View {...sheetMotion.headerHandlers}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{title}</Text>
-            <SheetNotice notice={notice} />
+          </View>
+          <SheetNotice notice={notice} />
 
-            <ScrollView
-              contentContainerStyle={styles.form}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {isReadOnly ? (
-                <>
-                  {stockActions ? (
-                    <ProductStockButtons actions={stockActions} t={t} />
-                  ) : null}
+          <ScrollView
+            contentContainerStyle={styles.form}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            {...sheetMotion.scrollProps}
+          >
+            {isReadOnly ? (
+              <>
+                {stockActions ? (
+                  <ProductStockButtons actions={stockActions} t={t} />
+                ) : null}
 
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.name}</Text>
-                    <Text style={styles.readOnlyValueText}>
-                      {form.name || "—"}
+                <View style={styles.field}>
+                  <Text style={styles.label}>{t.common.name}</Text>
+                  <Text style={styles.readOnlyValueText}>
+                    {form.name || "—"}
+                  </Text>
+                </View>
+
+                <View style={styles.field}>
+                  <Text style={styles.label}>{t.common.category}</Text>
+                  <Text style={styles.readOnlyValueText}>
+                    {form.category || "—"}
+                  </Text>
+                </View>
+
+                {onOpenFullPage ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={onOpenFullPage}
+                    style={styles.fullPageLink}
+                  >
+                    <Text style={styles.fullPageLinkText}>
+                      {t.ingredientHistory.openFullPage}
                     </Text>
-                  </View>
+                    <MaterialCommunityIcons
+                      name="open-in-new"
+                      size={16}
+                      color={color.ink}
+                    />
+                  </Pressable>
+                ) : null}
 
+                {priceCapture ? (
                   <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.category}</Text>
-                    <Text style={styles.readOnlyValueText}>
-                      {form.category || "—"}
-                    </Text>
+                    <Text style={styles.label}>{t.shoppingList.logPrice}</Text>
+                    <PriceCaptureEditor
+                      t={t}
+                      currency={priceCapture.currency}
+                      saving={priceCapture.saving}
+                      showStorePicker
+                      onSave={priceCapture.onSave}
+                    />
                   </View>
+                ) : null}
 
-                  {onOpenFullPage ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={onOpenFullPage}
-                      style={styles.fullPageLink}
-                    >
-                      <Text style={styles.fullPageLinkText}>
-                        {t.ingredientHistory.openFullPage}
-                      </Text>
-                      <MaterialCommunityIcons
-                        name="open-in-new"
-                        size={16}
-                        color={color.ink}
-                      />
-                    </Pressable>
-                  ) : null}
-
-                  {priceCapture ? (
-                    <View style={styles.field}>
-                      <Text style={styles.label}>
-                        {t.shoppingList.logPrice}
-                      </Text>
-                      <PriceCaptureEditor
-                        t={t}
-                        currency={priceCapture.currency}
-                        saving={priceCapture.saving}
-                        showStorePicker
-                        onSave={priceCapture.onSave}
-                      />
-                    </View>
-                  ) : null}
-
-                  {/* PRICE_HIDDEN: price/supermarket details hidden for now.
+                {/* PRICE_HIDDEN: price/supermarket details hidden for now.
                   <View style={styles.field}>
                     <Text style={styles.label}>{t.common.price}</Text>
                     {priceEntries.length > 0 ? (
@@ -308,39 +308,39 @@ export default function IngredientModal({
                     )}
                   </View>
                   */}
-                </>
-              ) : (
-                <>
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.name}</Text>
-                    <TextInput
-                      value={form.name}
-                      onChangeText={(value) => onChangeField("name", value)}
-                      placeholder={t.common.examples.tomato}
-                      placeholderTextColor={color.inkPlaceholder}
-                      style={styles.input}
-                    />
-                  </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.field}>
+                  <Text style={styles.label}>{t.common.name}</Text>
+                  <TextInput
+                    value={form.name}
+                    onChangeText={(value) => onChangeField("name", value)}
+                    placeholder={t.common.examples.tomato}
+                    placeholderTextColor={color.inkPlaceholder}
+                    style={styles.input}
+                  />
+                </View>
 
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.category}</Text>
-                    <CategoryCombobox
-                      type="INGREDIENT"
-                      value={form.category}
-                      onChangeText={(value) => onChangeField("category", value)}
-                      selectedId={form.categoryId || null}
-                      onSelect={(category) => {
-                        onChangeField("category", category?.name ?? "");
-                        onChangeField("categoryId", category?.id ?? "");
-                      }}
-                      placeholder={t.common.examples.produce}
-                      createLabel={(name) =>
-                        `+ ${t.common.createIngredient} '${name}'`
-                      }
-                    />
-                  </View>
+                <View style={styles.field}>
+                  <Text style={styles.label}>{t.common.category}</Text>
+                  <CategoryCombobox
+                    type="INGREDIENT"
+                    value={form.category}
+                    onChangeText={(value) => onChangeField("category", value)}
+                    selectedId={form.categoryId || null}
+                    onSelect={(category) => {
+                      onChangeField("category", category?.name ?? "");
+                      onChangeField("categoryId", category?.id ?? "");
+                    }}
+                    placeholder={t.common.examples.produce}
+                    createLabel={(name) =>
+                      `+ ${t.common.createIngredient} '${name}'`
+                    }
+                  />
+                </View>
 
-                  {/* PRICE_HIDDEN: price/supermarket inputs hidden for now.
+                {/* PRICE_HIDDEN: price/supermarket inputs hidden for now.
                   <View style={styles.field}>
                     <Text style={styles.label}>{t.common.price}</Text>
                     <View style={styles.priceList}>
@@ -405,56 +405,53 @@ export default function IngredientModal({
                     </Pressable>
                   </View>
                   */}
-                </>
-              )}
-            </ScrollView>
+              </>
+            )}
+          </ScrollView>
 
-            {isReadOnly ? (
-              // The sheet's main action is "Add to list" (above), so the
-              // footer buttons are secondary.
-              <View style={styles.footerRow}>
-                {onEdit ? (
-                  <Pressable
-                    style={styles.secondaryButton}
-                    onPress={onEdit}
-                    accessibilityRole="button"
-                  >
-                    <MaterialCommunityIcons
-                      name="pencil"
-                      size={18}
-                      color={color.ink}
-                    />
-                    <Text style={styles.secondaryButtonText}>
-                      {t.common.edit}
-                    </Text>
-                  </Pressable>
-                ) : null}
+          {isReadOnly ? (
+            // The sheet's main action is "Add to list" (above), so the
+            // footer buttons are secondary.
+            <View style={styles.footerRow}>
+              {onEdit ? (
                 <Pressable
                   style={styles.secondaryButton}
-                  onPress={onClose}
+                  onPress={onEdit}
                   accessibilityRole="button"
                 >
+                  <MaterialCommunityIcons
+                    name="pencil"
+                    size={18}
+                    color={color.ink}
+                  />
                   <Text style={styles.secondaryButtonText}>
-                    {t.common.close}
+                    {t.common.edit}
                   </Text>
                 </Pressable>
-              </View>
-            ) : (
+              ) : null}
               <Pressable
+                style={styles.secondaryButton}
+                onPress={onClose}
                 accessibilityRole="button"
-                style={[
-                  styles.submitButton,
-                  submitting && styles.submitButtonDisabled,
-                ]}
-                onPress={handleSubmitPress}
-                disabled={submitting}
               >
-                <Text style={styles.submitButtonText}>{submitLabel}</Text>
+                <Text style={styles.secondaryButtonText}>{t.common.close}</Text>
               </Pressable>
-            )}
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </View>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              style={[
+                styles.submitButton,
+                submitting && styles.submitButtonDisabled,
+              ]}
+              onPress={handleSubmitPress}
+              disabled={submitting}
+            >
+              <Text style={styles.submitButtonText}>{submitLabel}</Text>
+            </Pressable>
+          )}
+        </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -472,10 +469,9 @@ const useStyles = makeStyles((color) => ({
     right: 0,
     backgroundColor: color.scrim,
   },
-  sheetWrapper: {
-    maxHeight: "85%",
-  },
   sheet: {
+    // Of the space above the keyboard; longer content scrolls.
+    maxHeight: "85%",
     backgroundColor: color.ground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,

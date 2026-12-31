@@ -136,6 +136,8 @@ Shipped but only checked on web. Delete a line once you've seen it work on the p
 - [ ] First-visit tips: the bright spot sits exactly on the search field, "+" and amount field; tapping it opens the keyboard; the back button closes the tip; "Replay intro & tips" in Settings brings them back
 - [ ] Intro: swiping between pages, the back button, every page fits; after signing in, back doesn't return to it
 - [ ] Product sheet: opens/closes with animation, keyboard doesn't cover fields
+- [ ] Sheets: dragging down closes them (also with the keyboard open); a list inside still scrolls
+- [ ] Keyboard: doesn't cover the category field when creating a product, the recipe form and import, the household code, or the end of the lists on Products, Shopping list and Pantry
 - [ ] Price capture: on a list row, in the product sheet, on the product page, also with "On promo"
 - [ ] Price chart: ranges, €/kg toggle, promo markers, store table
 - [ ] Recipe import: paste, URL, link/create rows, confirm

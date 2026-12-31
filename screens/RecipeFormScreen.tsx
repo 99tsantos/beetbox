@@ -2,21 +2,14 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { ApiError } from "../apis/client";
 import { createIngredient, type Ingredient } from "../apis/ingredients";
 import BackButton from "../components/BackButton";
 import ErrorState from "../components/ErrorState";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import LoadingState from "../components/LoadingState";
 import UnitPicker from "../components/UnitPicker";
 import {
@@ -404,11 +397,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={20}
-    >
+    <KeyboardSafeView style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -799,7 +788,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         submitting={submittingIngredient}
         t={t}
       />
-    </KeyboardAvoidingView>
+    </KeyboardSafeView>
   );
 }
 

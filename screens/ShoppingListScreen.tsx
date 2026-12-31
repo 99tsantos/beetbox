@@ -19,6 +19,7 @@ import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import Herb from "../components/mascots/Herb";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
@@ -351,7 +352,7 @@ export default function ShoppingListScreen({
       : null;
 
   return (
-    <View style={styles.container}>
+    <KeyboardSafeView style={styles.container}>
       <ScreenHeader title={t.nav.shoppingList}>
         <View style={styles.storeRow}>
           <HeaderChip
@@ -702,7 +703,7 @@ export default function ShoppingListScreen({
               : t.shoppingList.finishList}
         </Text>
       </Pressable>
-    </View>
+    </KeyboardSafeView>
   );
 }
 
