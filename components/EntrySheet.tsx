@@ -4,15 +4,13 @@ import {
   Animated,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   Text,
   View,
 } from "react-native";
-
+import { useSheetMotion } from "../hooks/useSheetMotion";
 import { useSheetNotice } from "../hooks/useSheetNotice";
-import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
 import SheetNotice from "./SheetNotice";
@@ -54,7 +52,7 @@ export default function EntrySheet({
 }: EntrySheetProps) {
   const styles = useStyles();
   const { color } = useTheme();
-  const slideIn = useSheetSlideIn(visible, contentKey);
+  const sheetMotion = useSheetMotion(visible, onClose, contentKey);
   const notice = useSheetNotice(visible, contentKey);
 
   return (
@@ -64,18 +62,21 @@ export default function EntrySheet({
       animationType="none"
       onRequestClose={onClose}
     >
-      <View style={styles.container}>
+      {/* Fills the window, so its padding lifts the sheet above the keyboard.
+          "height" would shrink it towards the bottom, behind the keyboard. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.container}>
         <Pressable
           style={styles.backdrop}
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel={closeLabel}
         />
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={styles.sheetWrapper}
+        <Animated.View
+          style={[styles.sheet, sheetMotion.style]}
+          {...sheetMotion.sheetHandlers}
         >
-          <Animated.View style={[styles.sheet, slideIn]}>
+          <View {...sheetMotion.headerHandlers}>
+            <View style={styles.handle} />
             <View style={styles.header}>
               <View style={styles.headerText}>
                 <Text style={styles.title} accessibilityRole="header">
@@ -98,45 +99,48 @@ export default function EntrySheet({
                 />
               </Pressable>
             </View>
+          </View>
 
-            <SheetNotice notice={notice} />
+          <SheetNotice notice={notice} />
 
-            {children ? (
-              <ScrollView keyboardShouldPersistTaps="handled">
-                {children}
-              </ScrollView>
-            ) : (
-              <View>
-                {actions.map((action) => (
-                  <Pressable
-                    key={action.key}
-                    onPress={action.onPress}
-                    accessibilityRole="button"
-                    style={({ pressed }) => [
-                      styles.action,
-                      pressed && styles.actionPressed,
+          {children ? (
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              {...sheetMotion.scrollProps}
+            >
+              {children}
+            </ScrollView>
+          ) : (
+            <View>
+              {actions.map((action) => (
+                <Pressable
+                  key={action.key}
+                  onPress={action.onPress}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.action,
+                    pressed && styles.actionPressed,
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name={action.icon}
+                    size={size.icon}
+                    color={action.destructive ? color.danger : color.ink}
+                  />
+                  <Text
+                    style={[
+                      styles.actionText,
+                      action.destructive && styles.actionTextDestructive,
                     ]}
                   >
-                    <MaterialCommunityIcons
-                      name={action.icon}
-                      size={size.icon}
-                      color={action.destructive ? color.danger : color.ink}
-                    />
-                    <Text
-                      style={[
-                        styles.actionText,
-                        action.destructive && styles.actionTextDestructive,
-                      ]}
-                    >
-                      {action.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </View>
+                    {action.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -154,19 +158,23 @@ const useStyles = makeStyles((color) => ({
     right: 0,
     backgroundColor: color.scrim,
   },
-  sheetWrapper: {
-    maxHeight: "85%",
-  },
   sheet: {
-    // Stay inside the wrapper's maxHeight, so long content scrolls instead of
-    // running off the screen.
-    flexShrink: 1,
+    // Of the space above the keyboard; longer content scrolls.
+    maxHeight: "85%",
     backgroundColor: color.raised,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     paddingHorizontal: space.lg,
-    paddingTop: space.lg,
+    paddingTop: space.md,
     paddingBottom: space.xxl,
+  },
+  handle: {
+    width: 48,
+    height: 5,
+    borderRadius: radius.pill,
+    backgroundColor: color.line,
+    alignSelf: "center",
+    marginBottom: space.md,
   },
   header: {
     flexDirection: "row",

@@ -17,6 +17,7 @@ import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import Beet from "../components/mascots/Beet";
 import ScreenHeader from "../components/ScreenHeader";
 import StapleEditor, { type StapleSettings } from "../components/StapleEditor";
@@ -297,7 +298,7 @@ export default function PantryScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardSafeView style={styles.container}>
       <ScreenHeader title={t.nav.pantry} />
       <View style={styles.body}>
         <IngredientTypeahead
@@ -521,7 +522,7 @@ export default function PantryScreen() {
           onConfirm={handleConfirmStapleAdd}
         />
       </View>
-    </View>
+    </KeyboardSafeView>
   );
 }
 

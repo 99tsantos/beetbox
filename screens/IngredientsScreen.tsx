@@ -20,6 +20,7 @@ import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import LoadingState from "../components/LoadingState";
 import Beet from "../components/mascots/Beet";
 import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
@@ -284,7 +285,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   const showCreateRow = canCreateProduct(ingredients, query);
 
   return (
-    <View style={styles.container}>
+    <KeyboardSafeView style={styles.container}>
       <ScreenHeader
         title={t.nav.products}
         trailing={
@@ -467,7 +468,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
           },
         }))}
       />
-    </View>
+    </KeyboardSafeView>
   );
 }
 

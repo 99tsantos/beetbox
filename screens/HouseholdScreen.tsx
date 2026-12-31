@@ -7,6 +7,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
 import ErrorState from "../components/ErrorState";
 import FormInput from "../components/FormInput";
+import KeyboardSafeView from "../components/KeyboardSafeView";
 import LoadingState from "../components/LoadingState";
 import ScreenHeader from "../components/ScreenHeader";
 import {
@@ -101,7 +102,7 @@ export default function HouseholdScreen({ t }: HouseholdScreenProps) {
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardSafeView style={styles.container}>
       <ScreenHeader
         title={copy.title}
         leading={
@@ -237,7 +238,7 @@ export default function HouseholdScreen({ t }: HouseholdScreenProps) {
         onCancel={() => setConfirmingJoin(false)}
         onConfirm={handleJoin}
       />
-    </View>
+    </KeyboardSafeView>
   );
 }
 
